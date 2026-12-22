@@ -1,0 +1,15 @@
+{
+  "name": "horizon-camo-bot",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Horizon Camo Bot — cargos por botao (idioma/plataforma) + tickets de pedidos MW4/Warzone",
+  "type": "module",
+  "main": "src/index.js",
+  "scripts": {
+    "start": "node src/index.js",
+    "edit-posts": "node src/edit-forum-posts.mjs"
+  },
+  "dependencies": {
+    "discord.js": "^14.16.3"
+  }
+}

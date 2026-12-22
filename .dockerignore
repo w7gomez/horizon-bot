@@ -1,0 +1,7 @@
+node_modules
+.env
+proofs-to-post
+proofs-posted
+proofs-blurred
+proofs-blurred-v2
+.git
