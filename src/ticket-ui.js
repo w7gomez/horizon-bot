@@ -5,7 +5,7 @@ import {
 
 const PURPLE = 0x7c3aed;
 const ORDER_FIELDS = [
-  { id: "weapons", label: "Weapon(s) • Arma(s)", hint: "XM4, Jackal... / full mastery", required: true },
+  { id: "weapons", label: "Weapon(s) • Arma(s)", hint: "M4, Kastov 762... / full mastery", required: true },
   { id: "camo", label: "Camo you want • Camo desejada", hint: "Gold, Platinum, Chiral, Ripple Tide...", required: true },
   { id: "progress", label: "Current progress • Progresso atual", hint: "Ex: Gold on 12 weapons", required: true },
   { id: "notes", label: "Deadline / notes • Prazo / obs", hint: "Never send passwords • Nunca envie senha", required: false, long: true },
