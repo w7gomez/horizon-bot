@@ -45,7 +45,7 @@ client.once(Events.ClientReady, async () => {
       const kids = guild.channels.cache.filter((c) => c.parentId === cat.id).sort((a, b) => a.position - b.position);
       console.log(`\n[${cat.name}] ${[...kids.values()].map((c) => c.name).join(" · ")}`);
     }
-    const publicNames = ["📖・how-it-works", "📸・before-after", "⭐・reviews", "📢・announcements", "🇺🇸・faq", "💰・prices", "📜・rules", "❓・faq", "🧾・order-camo"];
+    const publicNames = ["📖・how-it-works", "📸・proofs", "⭐・reviews", "📢・announcements", "🇺🇸・faq", "💰・prices", "📜・rules", "❓・faq", "🧾・order-camo"];
     for (const name of publicNames) {
       const ch = guild.channels.cache.find((c) => c.name === name);
       if (!ch) { console.log(`\n## NAO ACHOU ${name}`); continue; }

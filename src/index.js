@@ -9,6 +9,7 @@ import {
   Client, GatewayIntentBits, EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle,
   ChannelType, PermissionFlagsBits, AttachmentBuilder, Events,
 } from "discord.js";
+import { ticketModal, readAnswers, ticketMessage } from "./ticket-ui.js";
 
 function loadEnv() {
   if (process.env.DISCORD_TOKEN) {
@@ -78,14 +79,34 @@ client.once(Events.ClientReady, async (readyClient) => {
 });
 
 client.on(Events.InteractionCreate, async (interaction) => {
-  if (!interaction.isButton()) return;
+  const isForm = interaction.isModalSubmit() && interaction.customId.startsWith("ticketform:");
+  if (!interaction.isButton() && !isForm) return;
   const guild = interaction.guild;
   if (!guild) return;
   const customId = interaction.customId;
 
   try {
-    // ===== Abrir ticket =====
+    // ===== Clique no painel: abre o formulario =====
     if (customId.startsWith("ticket:")) {
+      await interaction.showModal(ticketModal(customId.split(":")[1]));
+      return;
+    }
+
+    // ===== Staff assume o ticket =====
+    if (customId === "ticketclaim") {
+      if (!interaction.member.roles.cache.some((r) => STAFF_ROLE_NAMES.includes(r.name))) {
+        await interaction.reply({ content: "Staff only • Só a equipe.", flags: MessageFlags.Ephemeral });
+        return;
+      }
+      const embed = EmbedBuilder.from(interaction.message.embeds[0]);
+      embed.addFields({ name: "Handled by • Atendido por", value: `<@${interaction.user.id}>` });
+      const [, close] = interaction.message.components[0].components;
+      await interaction.update({ embeds: [embed], components: [new ActionRowBuilder().addComponents(ButtonBuilder.from(close))] });
+      return;
+    }
+
+    // ===== Formulario enviado: cria o ticket =====
+    if (isForm) {
       const type = customId.split(":")[1];
       await interaction.deferReply({ flags: MessageFlags.Ephemeral });
       const category = await ensureOrdersCategory(guild);
@@ -93,7 +114,7 @@ client.on(Events.InteractionCreate, async (interaction) => {
         (c) => c.isTextBased() && c.parentId === category.id && c.topic?.includes(`user:${interaction.user.id}`),
       );
       if (existing) {
-        await interaction.editReply(`⚠️ Você já tem um ticket aberto • You already have an open ticket: ${botChannelMention(existing)}`);
+        await interaction.editReply(`⚠️ You already have an open ticket • Você já tem um ticket aberto: ${botChannelMention(existing)}`);
         return;
       }
       const prefix = { camo: "🎨", package: "✨", support: "❓" }[type] || "🎨";
@@ -123,37 +144,12 @@ client.on(Events.InteractionCreate, async (interaction) => {
         topic: `user:${interaction.user.id} type:${type}`,
         permissionOverwrites: overwrites,
       });
-      const orderChannel = findChannel(guild, "🧾・order-camo");
-      const closeRow = new ActionRowBuilder().addComponents(
-        new ButtonBuilder()
-          .setCustomId(`ticketclose:${channel.id}`)
-          .setLabel("🔒 Close • Fechar")
-          .setStyle(ButtonStyle.Danger),
-      );
-      const embed = new EmbedBuilder()
-        .setTitle("🎨 Seu pedido • Your order")
-        .setColor(PURPLE)
-        .addFields(
-          {
-            name: "🇧🇷 Português",
-            value:
-              "Informe aqui:\n• Arma(s) e classe(s)\n• Camo desejada (e pacote, se for o caso)\n• Seu progresso atual (Gold/Platinum/etc)\n• Prazo desejado\n\nOrçamento em minutos 💜",
-            inline: false,
-          },
-          {
-            name: "🇺🇸 English",
-            value:
-              "Tell us here:\n• Weapon(s) and class(es)\n• Desired camo (whole package, if applicable)\n• Your current progress (Gold/Platinum/etc)\n• Desired deadline\n\nQuote in minutes 💜",
-            inline: false,
-          },
-        )
-        .setFooter({ text: `Pedido = ${orderChannel ? orderChannel.name : "order-camo"} • Ticket privado` });
+      const answers = readAnswers(type, (id) => interaction.fields.getTextInputValue(id));
       await channel.send({
-        content: `<@${interaction.user.id}>`,
-        embeds: [embed],
-        components: [closeRow],
+        ...ticketMessage({ type, userId: interaction.user.id, channelId: channel.id, answers, iconURL: guild.iconURL() }),
+        allowedMentions: { users: [interaction.user.id] },
       });
-      await interaction.editReply(`✅ Ticket criado • Ticket created: ${botChannelMention(channel)}`);
+      await interaction.editReply(`✅ Ticket created • Ticket criado: ${botChannelMention(channel)}`);
       return;
     }
 
