@@ -1,4 +1,4 @@
-// Horizon Camo Bot — cargos por botao (idioma/plataforma) + sistema de tickets proprio.
+// Horizon Camo Bot — sistema de tickets proprio. Idioma/plataforma: Onboarding nativo do Discord.
 // Token lido do .env (mesmo arquivo do scratch: ../.env ou ./.env). Nunca imprime o token.
 
 import { readFileSync, existsSync } from "node:fs";
@@ -40,9 +40,6 @@ const GUILD_ID = env.GUILD_ID || "1170774977738448930";
 const PURPLE = 0x7c3aed;
 const ORDERS_CATEGORY = "🎨・ORDERS / PEDIDOS";
 const STAFF_ROLE_NAMES = ["Support", "Team Horizon", "Moderator", "Administrator", "Co-Founder", "Founder"];
-const VERIFIED_ROLE_NAME = "✅・Verified";
-const MEMBER_ROLE_NAME = "Member";
-const MEMBER_ROLE_ID = "1170774977738448933";
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 const client = new Client({
@@ -51,24 +48,6 @@ const client = new Client({
 
 function findChannel(guild, name) {
   return guild.channels.cache.find((c) => c.name === name) || null;
-}
-
-function getVerifiedRole(guild) {
-  return guild.roles.cache.find((r) => r.name === VERIFIED_ROLE_NAME) || null;
-}
-
-function getMemberRole(guild) {
-  return guild.roles.cache.get(MEMBER_ROLE_ID) || guild.roles.cache.find((r) => r.name === MEMBER_ROLE_NAME) || null;
-}
-
-async function addMemberRole(member) {
-  const role = getMemberRole(member.guild);
-  if (role && !member.roles.cache.has(role.id)) await member.roles.add(role);
-}
-
-function verifyChannelMention(guild) {
-  const ch = findChannel(guild, "✅・verify");
-  return ch ? `<#${ch.id}>` : "#verify";
 }
 
 async function ensureOrdersCategory(guild) {
@@ -105,88 +84,10 @@ client.on(Events.InteractionCreate, async (interaction) => {
   const customId = interaction.customId;
 
   try {
-    // ===== Verificacao (portao de entrada) =====
-    if (customId === "verify:main") {
-      await interaction.deferReply({ flags: MessageFlags.Ephemeral });
-      const verifiedRole = getVerifiedRole(guild);
-      const member = interaction.member;
-      if (!verifiedRole || !member) {
-        await interaction.editReply("⚠️ Verificação indisponível no momento • Verification unavailable right now");
-        return;
-      }
-      const welcomeCh = findChannel(guild, "🏠・welcome");
-      const welcomeMention = welcomeCh ? `<#${welcomeCh.id}>` : "#welcome";
-      if (member.roles.cache.has(verifiedRole.id)) {
-        await addMemberRole(member).catch((e) => console.error("Falha cargo Member:", e.message));
-        await interaction.editReply(`✅ Você já está verificado • You're already verified\n🇧🇷 Escolhe idioma e plataforma em ${welcomeMention}.\n🇺🇸 Pick your language and platform in ${welcomeMention}.`);
-        return;
-      }
-      try {
-        await member.roles.add(verifiedRole);
-        await addMemberRole(member).catch((e) => console.error("Falha cargo Member:", e.message));
-        await interaction.editReply(`✅ Verificado! • Verified!\n🇧🇷 Agora escolhe idioma e plataforma em ${welcomeMention}.\n🇺🇸 Now pick your language and platform in ${welcomeMention}.`);
-      } catch (e) {
-        console.error("Falha verificar:", e.message);
-        await interaction.editReply(
-          "⚠️ Não consegui liberar seu acesso • I couldn't unlock your access.\n" +
-          "🇧🇷 Admin: arraste o cargo **Horizon Camo Bot** pro topo (Server Settings → Roles).\n" +
-          "🇺🇸 Admin: drag the **Horizon Camo Bot** role to the top (Server Settings → Roles).",
-        );
-      }
-      return;
-    }
-
-    // ===== Cargos por botao (toggle, idioma/plataforma exclusivos) =====
-    if (customId.startsWith("rolelang:") || customId.startsWith("roleplat:")) {
-      const kind = customId.startsWith("rolelang:") ? "lang" : "plat";
-      const roleId = customId.split(":")[1];
-      await interaction.deferReply({ flags: MessageFlags.Ephemeral });
-      const role = guild.roles.cache.get(roleId);
-      const member = interaction.member;
-      if (!role || !member) {
-        await interaction.editReply("⚠️ Cargo não encontrado • Role not found");
-        return;
-      }
-      const verifiedRole = getVerifiedRole(guild);
-      if (verifiedRole && !member.roles.cache.has(verifiedRole.id)) {
-        await interaction.editReply(`🔒 Primeiro a verificação • Verify first\n🇧🇷 Clica no botão em ${verifyChannelMention(guild)} e depois volta aqui.\n🇺🇸 Click the button in ${verifyChannelMention(guild)} and come back here.`);
-        return;
-      }
-      const group = kind === "lang"
-        ? guild.roles.cache.filter((r) => r.name.startsWith("🇧🇷") || r.name.startsWith("🇺🇸"))
-        : guild.roles.cache.filter((r) => r.name.startsWith("🎮") || r.name.startsWith("💻") || r.name.startsWith("🟢"));
-      try {
-        if (member.roles.cache.has(roleId)) {
-          await member.roles.remove(role);
-          await interaction.editReply(`✅ Cargo removido • Role removed: **${role.name}**`);
-        } else {
-          for (const other of group.values()) {
-            if (other.id !== roleId && member.roles.cache.has(other.id)) await member.roles.remove(other).catch(() => {});
-          }
-          await member.roles.add(role);
-          await interaction.editReply(`✅ Cargo adicionado • Role added: **${role.name}**`);
-        }
-      } catch (e) {
-        console.error("Falha cargo:", e.message);
-        await interaction.editReply(
-          "⚠️ Não consegui aplicar o cargo • I couldn't apply the role.\n" +
-          "🇧🇷 Admin: arraste o cargo **Horizon Camo Bot** pro topo (Server Settings → Roles).\n" +
-          "🇺🇸 Admin: drag the **Horizon Camo Bot** role to the top (Server Settings → Roles).",
-        );
-      }
-      return;
-    }
-
     // ===== Abrir ticket =====
     if (customId.startsWith("ticket:")) {
       const type = customId.split(":")[1];
       await interaction.deferReply({ flags: MessageFlags.Ephemeral });
-      const ticketVerifiedRole = getVerifiedRole(guild);
-      const ticketMember = interaction.member;
-      if (ticketVerifiedRole && (!ticketMember || !ticketMember.roles.cache.has(ticketVerifiedRole.id))) {
-        await interaction.editReply(`🔒 Primeiro a verificação • Verify first\n🇧🇷 Clica no botão em ${verifyChannelMention(guild)} e depois abre o ticket.\n🇺🇸 Click the button in ${verifyChannelMention(guild)} and then open the ticket.`);
-        return;
-      }
       const category = await ensureOrdersCategory(guild);
       const existing = guild.channels.cache.find(
         (c) => c.isTextBased() && c.parentId === category.id && c.topic?.includes(`user:${interaction.user.id}`),
