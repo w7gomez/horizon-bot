@@ -41,6 +41,8 @@ const GUILD_ID = env.GUILD_ID || "1170774977738448930";
 const PURPLE = 0x7c3aed;
 const ORDERS_CATEGORY = "🎨・ORDERS / PEDIDOS";
 const STAFF_ROLE_NAMES = ["Support", "Team Horizon", "Moderator", "Administrator", "Co-Founder", "Founder"];
+// Cargos marcados quando um ticket e aberto.
+const TICKET_PING_ROLE_NAMES = ["Team Horizon", "Support"];
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 const client = new Client({
@@ -145,9 +147,14 @@ client.on(Events.InteractionCreate, async (interaction) => {
         permissionOverwrites: overwrites,
       });
       const answers = readAnswers(type, (id) => interaction.fields.getTextInputValue(id));
+      const message = ticketMessage({ type, userId: interaction.user.id, channelId: channel.id, answers, iconURL: guild.iconURL() });
+      const teamIds = TICKET_PING_ROLE_NAMES
+        .map((n) => guild.roles.cache.find((r) => r.name === n)?.id)
+        .filter(Boolean);
       await channel.send({
-        ...ticketMessage({ type, userId: interaction.user.id, channelId: channel.id, answers, iconURL: guild.iconURL() }),
-        allowedMentions: { users: [interaction.user.id] },
+        ...message,
+        content: [message.content, ...teamIds.map((id) => `<@&${id}>`)].join(" "),
+        allowedMentions: { users: [interaction.user.id], roles: teamIds },
       });
       await interaction.editReply(`✅ Ticket created • Ticket criado: ${botChannelMention(channel)}`);
       return;
