@@ -113,7 +113,8 @@ edit("como-funciona", BR.how, "1583519462571638939", {
 **3. Pague dentro do ticket.** PIX, PayPal ou cartão.
 **4. Libere o acesso.**
 • PlayStation: mandamos um QR Code do nosso console e você escaneia com o celular. Sem senha.
-• PC e Xbox: combinamos o acesso no ticket.
+• PC na Steam: também por QR Code, escaneado com o app da Steam. Sem senha.
+• Battle.net e Xbox: combinamos o acesso no ticket.
 **5. A gente joga.** Na entrega você recebe prints ou vídeo.
 
 Jogado na mão, na sua conta. Uma camo leva até 1 semana.`)],
@@ -128,7 +129,8 @@ edit("how-it-works", EN.how, "1586477478652809331", {
 **3. Pay inside the ticket.** PayPal or card.
 **4. Give us access.**
 • PlayStation: we send a QR Code from our console and you scan it with your phone. No password.
-• PC and Xbox: we agree on access in your ticket.
+• PC on Steam: also by QR Code, scanned with the Steam app. No password.
+• Battle.net and Xbox: we agree on access in your ticket.
 **5. We play.** At delivery you get screenshots or video.
 
 Played by hand, on your account. A single camo takes up to 1 week.`)],
@@ -146,7 +148,7 @@ Mais de 10× Top 250, jogou a EWC 2026, final mundial da WSOW 2025, 2º na final
 **VaghettiWZ** (${VG}), player
 1× Top 250, ex-pro de Warzone`), embed("Por que a Horizon", `• Atendemos PlayStation, PC e Xbox
 • Progresso na mão, com o jogo rodando normal
-• No PlayStation, login por QR Code, sem senha
+• No PlayStation e na Steam, login por QR Code, sem senha
 • O que você já desbloqueou abate no preço
 • Prints ou vídeo na entrega
 • Não começou: 100% de volta. Já começou: reembolso da parte que falta`)],
@@ -162,7 +164,7 @@ Top 250 3 times, EWC 2026 qualifiers, Brazilian tournament circuit
 **VaghettiWZ** (${VG}), player
 Top 250 once, ex-pro Warzone`), embed("Why Horizon", `• PlayStation, PC and Xbox
 • Played by hand, with the game running normally
-• On PlayStation, QR Code login with no password
+• On PlayStation and Steam, QR Code login with no password
 • What you already unlocked comes off the price
 • Screenshots or video at delivery
 • Not started: 100% refund. Already started: refund for the part not done yet`)],
@@ -203,8 +205,8 @@ patchLive("regras", BR.rules, "1583519476668694529", (embeds) => {
   const pt = find(embeds, /^Regras/);
   return [
     { ...pt, description: swap(pt.description, [
-      ["🚫 Antes de tudo, cuidado com golpes. A Horizon nunca pede sua senha nem código SMS. O login é só por QR Code no PlayStation. Se alguém te chamar no privado pedindo isso, é golpe. Leva pro ticket e avisa o staff.",
-        "Antes de tudo, cuidado com golpes. A Horizon nunca pede senha nem código SMS no privado. No PlayStation, o login é por QR Code, sem senha. No PC e no Xbox, o acesso é combinado só dentro do ticket. Se alguém te chamar no privado pedindo isso, é golpe. Avisa a equipe no ticket."],
+      ["Antes de tudo, cuidado com golpes. A Horizon nunca pede senha nem código SMS no privado. No PlayStation, o login é por QR Code, sem senha. No PC e no Xbox, o acesso é combinado só dentro do ticket. Se alguém te chamar no privado pedindo isso, é golpe. Avisa a equipe no ticket.",
+        "Antes de tudo, cuidado com golpes. A Horizon nunca pede senha nem código SMS no privado. No PlayStation e na Steam, o login é por QR Code, sem senha. Na Battle.net e no Xbox, o acesso é combinado só dentro do ticket. Se alguém te chamar no privado pedindo isso, é golpe. Avisa a equipe no ticket."],
       ["por PIX ou cartão (fora do Brasil: PayPal ou cartão via Stripe)", "por PIX, PayPal ou cartão"],
     ], "rules pt") },
   ];
@@ -213,8 +215,8 @@ patchLive("rules", EN.rules, "1586477494817661040", (embeds) => {
   const en = find(embeds, /^Rules/);
   return [
     { ...en, description: swap(en.description, [
-      ["🚫 Watch out for scams. Horizon never asks for your password or an SMS code. Login is QR Code on PlayStation only. If someone DMs you asking for that, it is a scam. Bring it to the ticket and tell staff.",
-        "Watch out for scams. Horizon never asks for a password or SMS code in DMs. On PlayStation, login is by QR Code, no password. On PC and Xbox, access is agreed only inside the ticket. If someone DMs you asking for it, it is a scam. Tell staff in your ticket."],
+      ["Watch out for scams. Horizon never asks for a password or SMS code in DMs. On PlayStation, login is by QR Code, no password. On PC and Xbox, access is agreed only inside the ticket. If someone DMs you asking for it, it is a scam. Tell staff in your ticket.",
+        "Watch out for scams. Horizon never asks for a password or SMS code in DMs. On PlayStation and Steam, login is by QR Code, no password. On Battle.net and Xbox, access is agreed only inside the ticket. If someone DMs you asking for it, it is a scam. Tell staff in your ticket."],
       ["by PayPal or card (Stripe); Brazil: PIX or card.", "by PayPal or card. In Brazil, also PIX."],
     ], "rules en") },
   ];
@@ -227,12 +229,12 @@ const faq = (label, channel, message, title, answers) => patchLive(label, channe
 }, "banner-horizon.png");
 faq("faq br", "FAQ_BR", "1583519480800350380", "Perguntas frequentes", {
   "Quem está por trás da Horizon?": `Ex-pros de Warzone. Os founders **Axadasz** (${AX}), mais de 10× Top 250, EWC 2026 e final mundial da WSOW 2025, e **Gomez** (${GZ}), 3× Top 250. E o player **VaghettiWZ** (${VG}), 1× Top 250.`,
-  "Preciso passar minha senha?": "No PlayStation, não. A gente joga no nosso console, manda o QR Code no ticket e você escaneia com o celular. No PC e no Xbox, o acesso é combinado dentro do ticket. Nunca pedimos senha nem código SMS no privado.",
+  "Preciso passar minha senha?": "No PlayStation e na Steam, não. A gente manda o QR Code no ticket e você escaneia com o celular. Na Battle.net e no Xbox, o acesso é combinado dentro do ticket. Nunca pedimos senha nem código SMS no privado.",
   "Quanto custa e como pago?": "O valor depende da camo e do progresso atual. Pagamento por PIX, PayPal ou cartão, sempre dentro do ticket.",
 });
 faq("faq en", "FAQ_EN", "1583532330587525302", "Frequently asked questions", {
   "Who is behind Horizon?": `Ex-pro Warzone players. Founders **Axadasz** (${AX}), Top 250 more than 10 times, EWC 2026 and WSOW 2025 Global Finals, and **Gomez** (${GZ}), Top 250 3 times. Plus player **VaghettiWZ** (${VG}), Top 250 once.`,
-  "Do I need to share my password?": "On PlayStation, no. We play on our console, send the QR Code in your ticket and you scan it with your phone. On PC and Xbox, access is agreed inside the ticket. We never ask for a password or SMS code in DMs.",
+  "Do I need to share my password?": "On PlayStation and Steam, no. We send the QR Code in your ticket and you scan it with your phone. On Battle.net and Xbox, access is agreed inside the ticket. We never ask for a password or SMS code in DMs.",
   "How much is it and how do I pay?": "Price depends on the camo and your current progress. PayPal or card, always inside the ticket. In Brazil, also PIX.",
 });
 
@@ -241,11 +243,13 @@ patchLive("anuncio fixado", "NEWS", "1585003000693391487", (embeds) => {
   return [
     { ...pt, title: "Quer a camo sem o grind?", description: swap(pt.description, [
       ["na sua conta, pelo nosso PlayStation. Somos", "na sua conta, no PlayStation, PC e Xbox. Somos"],
-      ["você escolhe a camo, escaneia nosso QR Code com o celular e a gente joga. Não precisamos da sua senha.", "você escolhe a camo, abre um ticket e a gente joga. No PlayStation, você escaneia nosso QR Code com o celular, sem senha. No PC e no Xbox, combinamos o acesso no ticket."],
+      ["você escolhe a camo, abre um ticket e a gente joga. No PlayStation, você escaneia nosso QR Code com o celular, sem senha. No PC e no Xbox, combinamos o acesso no ticket.",
+        "você escolhe a camo, abre um ticket e a gente joga. No PlayStation e na Steam, você escaneia nosso QR Code com o celular, sem senha. Na Battle.net e no Xbox, combinamos o acesso no ticket."],
     ], "anuncio pt") },
     { ...en, title: "Want the camo without the grind?", description: swap(en.description, [
       ["on your account, from our PlayStation. We're", "on your account, on PlayStation, PC and Xbox. We're"],
-      ["choose your camo, scan our QR code with your phone, and we play. We never need your password.", "choose your camo, open a ticket, and we play. On PlayStation, you scan our QR Code with your phone, no password. On PC and Xbox, we agree on access in your ticket."],
+      ["choose your camo, open a ticket, and we play. On PlayStation, you scan our QR Code with your phone, no password. On PC and Xbox, we agree on access in your ticket.",
+        "choose your camo, open a ticket, and we play. On PlayStation and Steam, you scan our QR Code with your phone, no password. On Battle.net and Xbox, we agree on access in your ticket."],
     ], "anuncio en") },
   ];
 }, "banner-horizon.png");

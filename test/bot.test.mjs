@@ -17,9 +17,9 @@ test("formularios respeitam o limite de 5 campos", () => {
   reviewInvite("https://discord.com/x").components[0].toJSON();
 });
 
-test("so o cliente de PlayStation le 'sem senha'", () => {
-  assert.match(JSON.stringify(messageFor("PlayStation").embeds[0].toJSON()), /sem senha/);
-  for (const p of ["PC", "Xbox"]) assert.doesNotMatch(JSON.stringify(messageFor(p).embeds[0].toJSON()), /sem senha|no password/);
+test("so PlayStation e Steam leem 'sem senha'", () => {
+  for (const p of ["PlayStation", "PC (Steam)"]) assert.match(JSON.stringify(messageFor(p).embeds[0].toJSON()), /sem senha/);
+  for (const p of ["PC (Battle.net)", "PC (Xbox / Game Pass)", "Xbox"]) assert.doesNotMatch(JSON.stringify(messageFor(p).embeds[0].toJSON()), /sem senha|no password/);
 });
 
 const msg = (i, extra = {}) => ({ id: String(i), createdTimestamp: i, content: `m${i}`, author: { tag: "a" }, embeds: [], attachments: new Map(), ...extra });

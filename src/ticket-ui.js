@@ -5,7 +5,7 @@ import {
 } from "discord.js";
 
 const PURPLE = 0x7c3aed;
-const PLATFORM = { id: "platform", label: "Plataforma • Platform", options: ["PlayStation", "PC", "Xbox"], required: true };
+const PLATFORM = { id: "platform", label: "Plataforma • Platform", options: ["PlayStation", "PC (Steam)", "PC (Battle.net)", "PC (Xbox / Game Pass)", "Xbox"], required: true };
 const ORDER_FIELDS = [
   PLATFORM,
   { id: "weapons", label: "Arma(s) • Weapon(s)", hint: "M4, Kastov 762, full mastery", required: true },
@@ -20,6 +20,7 @@ const titleFor = (type) => TITLES[type] || TITLES.camo;
 
 const ACCESS = {
   PlayStation: ["Login por QR Code: escaneie com o celular, sem senha", "QR Code login: scan it with your phone, no password"],
+  "PC (Steam)": ["Login por QR Code: escaneie com o app da Steam, sem senha", "QR Code login: scan it with the Steam app, no password"],
   other: ["Acesso: combinamos aqui no ticket", "Access: we agree on it here in the ticket"],
 };
 
