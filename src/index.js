@@ -9,7 +9,7 @@ import {
   Client, GatewayIntentBits, EmbedBuilder, ActionRowBuilder, ButtonBuilder,
   ChannelType, PermissionFlagsBits, Events,
 } from "discord.js";
-import { ticketModal, readAnswers, ticketMessage, closeMenu, reviewInvite, CLOSE_REASONS } from "./ticket-ui.js";
+import { ticketMessage, closeMenu, reviewInvite, CLOSE_REASONS } from "./ticket-ui.js";
 import { saveTicket } from "./transcript.js";
 import { parseTicket, startAnalytics } from "./analytics.js";
 
@@ -85,20 +85,16 @@ client.once(Events.ClientReady, async (readyClient) => {
   }
 });
 
+const opening = new Set(); // quem esta abrindo ticket agora: segura o clique duplo
+
 client.on(Events.InteractionCreate, async (interaction) => {
-  const isForm = interaction.isModalSubmit() && interaction.customId.startsWith("ticketform:");
-  if (!interaction.isButton() && !interaction.isStringSelectMenu() && !isForm) return;
+  if (!interaction.isButton() && !interaction.isStringSelectMenu()) return;
   const guild = interaction.guild;
   if (!guild) return;
   const customId = interaction.customId;
+  let locked = false;
 
   try {
-    // ===== Clique no painel: abre o formulario =====
-    if (customId.startsWith("ticket:")) {
-      await interaction.showModal(ticketModal(customId.split(":")[1]));
-      return;
-    }
-
     // ===== Staff assume o ticket =====
     if (customId === "ticketclaim") {
       if (!isStaff(interaction)) {
@@ -112,8 +108,11 @@ client.on(Events.InteractionCreate, async (interaction) => {
       return;
     }
 
-    // ===== Formulario enviado: cria o ticket =====
-    if (isForm) {
+    // ===== Clique no painel: cria o ticket na hora =====
+    if (customId.startsWith("ticket:")) {
+      if (opening.has(interaction.user.id)) { await interaction.deferUpdate(); return; }
+      opening.add(interaction.user.id);
+      locked = true;
       const type = customId.split(":")[1];
       await interaction.deferReply({ flags: MessageFlags.Ephemeral });
       const category = await ensureOrdersCategory(guild);
@@ -151,8 +150,8 @@ client.on(Events.InteractionCreate, async (interaction) => {
         topic: `user:${interaction.user.id} type:${type}`,
         permissionOverwrites: overwrites,
       });
-      const answers = readAnswers(type, interaction.fields);
-      const message = ticketMessage({ type, userId: interaction.user.id, channelId: channel.id, answers });
+      const lang = interaction.channel.name.startsWith("🇺🇸") ? "en" : "br";
+      const message = ticketMessage({ type, userId: interaction.user.id, channelId: channel.id, lang });
       const teamIds = TICKET_PING_ROLE_NAMES
         .map((n) => guild.roles.cache.find((r) => r.name === n)?.id)
         .filter(Boolean);
@@ -208,6 +207,8 @@ client.on(Events.InteractionCreate, async (interaction) => {
       if (interaction.deferred || interaction.replied) await interaction.editReply("Algo deu errado • Something went wrong");
       else await interaction.reply({ content: "Algo deu errado • Something went wrong", flags: MessageFlags.Ephemeral });
     } catch {}
+  } finally {
+    if (locked) opening.delete(interaction.user.id);
   }
 });
 

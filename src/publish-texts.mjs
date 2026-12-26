@@ -174,12 +174,12 @@ Top 250 once, ex-pro Warzone`), embed("Why Horizon", `• PlayStation, PC and Xb
 const button = (label, custom_id, style) => ({ type: 2, style, label, custom_id });
 edit("painel do ticket br", BR.ticket, "1583520902660890717", {
   image: "banner-horizon.png", embedImage: 0,
-  embeds: [embed("Abrir ticket", "Diga plataforma, armas e progresso atual. O orçamento é grátis e o pagamento é só dentro do ticket.")],
+  embeds: [embed("Abrir ticket", "Clique e o ticket abre na hora, sem formulário. Você conta o que quer e a gente responde com o preço e o prazo.\n\nO orçamento é grátis e não obriga a comprar. Pagamento só dentro do ticket.")],
   components: [row(button("Uma camo", "ticket:camo", 1), button("Pacote", "ticket:package", 2), button("Suporte", "ticket:support", 2))],
 });
 edit("painel do ticket en", EN.ticket, "1586477492317982952", {
   image: "banner-horizon.png", embedImage: 0,
-  embeds: [embed("Open a ticket", "Tell us your platform, weapons and current progress. The quote is free, and you pay only inside the ticket.")],
+  embeds: [embed("Open a ticket", "Click and your ticket opens right away, no form. Tell us what you want and we reply with the price and delivery time.\n\nThe quote is free, with no obligation to buy. You pay only inside the ticket.")],
   components: [row(button("Single camo", "ticket:camo", 1), button("Bundle", "ticket:package", 2), button("Support", "ticket:support", 2))],
 });
 edit("topo do proofs", PROOFS, "1584990879699968161", {

@@ -2,7 +2,7 @@
 
 Bot próprio da Horizon (substitui o Horizon Ticket Site, que está off):
 
-- **Tickets**: botões no `🇧🇷・ticket` e `🇺🇸・ticket` abrem um formulário com plataforma e criam um canal privado em `🎨・ORDERS / PEDIDOS`.
+- **Tickets**: botões no `🇧🇷・ticket` e `🇺🇸・ticket` criam na hora, sem formulário, um canal privado em `🎨・ORDERS / PEDIDOS`.
   Só a equipe fecha, com motivo. O histórico e os anexos vão para `📝・logs-ticket` antes de apagar o canal.
 - **Analytics**: entradas, respostas, saídas e tickets em `📊・analytics`.
 - Idioma e plataforma: Onboarding nativo do Discord.

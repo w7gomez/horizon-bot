@@ -1,25 +1,17 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { ticketModal, readAnswers, ticketMessage, closeMenu, reviewInvite } from "../src/ticket-ui.js";
+import { ticketMessage, closeMenu, reviewInvite } from "../src/ticket-ui.js";
 import { fetchAll, saveTicket, transcriptText } from "../src/transcript.js";
 import { parseTicket } from "../src/analytics.js";
 
-const fields = (platform) => ({
-  getStringSelectValues: () => [platform],
-  getTextInputValue: (id) => (id === "notes" ? "" : id),
-});
-const messageFor = (platform) => ticketMessage({ type: "camo", userId: "1", channelId: "2", answers: readAnswers("camo", fields(platform)) });
-
-test("formularios respeitam o limite de 5 campos", () => {
-  assert.equal(ticketModal("camo").toJSON().components.length, 5);
-  assert.equal(ticketModal("support").toJSON().components.length, 1);
+test("ticket abre no idioma do canal e nunca promete acesso sem senha", () => {
+  const text = (type, lang) => JSON.stringify(ticketMessage({ type, userId: "1", channelId: "2", lang }).embeds[0].toJSON());
+  assert.match(text("camo", "br"), /Qual camo/);
+  assert.match(text("package", "en"), /Which camo/);
+  assert.match(text("support", "en"), /what you need/);
+  for (const type of ["camo", "support"]) for (const lang of ["br", "en"]) assert.doesNotMatch(text(type, lang), /sem senha|no password/);
   closeMenu("2").toJSON();
   reviewInvite("https://discord.com/x").components[0].toJSON();
-});
-
-test("so PlayStation e Steam leem 'sem senha'", () => {
-  for (const p of ["PlayStation", "PC (Steam)"]) assert.match(JSON.stringify(messageFor(p).embeds[0].toJSON()), /sem senha/);
-  for (const p of ["PC (Battle.net)", "PC (Xbox / Game Pass)", "Xbox"]) assert.doesNotMatch(JSON.stringify(messageFor(p).embeds[0].toJSON()), /sem senha|no password/);
 });
 
 const msg = (i, extra = {}) => ({ id: String(i), createdTimestamp: i, content: `m${i}`, author: { tag: "a" }, embeds: [], attachments: new Map(), ...extra });
