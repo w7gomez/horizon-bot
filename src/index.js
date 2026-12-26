@@ -6,10 +6,12 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
   MessageFlags,
-  Client, GatewayIntentBits, EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle,
-  ChannelType, PermissionFlagsBits, AttachmentBuilder, Events,
+  Client, GatewayIntentBits, EmbedBuilder, ActionRowBuilder, ButtonBuilder,
+  ChannelType, PermissionFlagsBits, Events,
 } from "discord.js";
-import { ticketModal, readAnswers, ticketMessage } from "./ticket-ui.js";
+import { ticketModal, readAnswers, ticketMessage, closeMenu, reviewInvite, CLOSE_REASONS } from "./ticket-ui.js";
+import { saveTicket } from "./transcript.js";
+import { parseTicket, startAnalytics } from "./analytics.js";
 
 function loadEnv() {
   if (process.env.DISCORD_TOKEN) {
@@ -43,10 +45,9 @@ const ORDERS_CATEGORY = "🎨・ORDERS / PEDIDOS";
 const STAFF_ROLE_NAMES = ["Support", "Team Horizon", "Moderator", "Administrator", "Co-Founder", "Founder"];
 // Cargos marcados quando um ticket e aberto.
 const TICKET_PING_ROLE_NAMES = ["Team Horizon", "Support"];
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 const client = new Client({
-  intents: [GatewayIntentBits.Guilds, GatewayIntentBits.GuildMessages],
+  intents: [GatewayIntentBits.Guilds, GatewayIntentBits.GuildMessages, GatewayIntentBits.GuildMembers],
 });
 
 function findChannel(guild, name) {
@@ -63,13 +64,17 @@ async function ensureOrdersCategory(guild) {
 }
 
 function botChannelMention(channel) {
-  return channel ? `<#${channel.id}>` : "#order-camo";
+  return channel ? `<#${channel.id}>` : "#ticket";
 }
+
+const logsChannel = (guild) => findChannel(guild, "📝・logs-ticket") || findChannel(guild, "📝・logs");
+const isStaff = (interaction) => interaction.member.roles.cache.some((r) => STAFF_ROLE_NAMES.includes(r.name));
+startAnalytics(client, { guildId: GUILD_ID, staffRoleNames: STAFF_ROLE_NAMES });
 
 client.once(Events.ClientReady, async (readyClient) => {
   console.log(`Online como ${readyClient.user.tag}`);
   try {
-    readyClient.user.setActivity("🎨 MW4 camo progress", { type: 3 }); // Watching
+    readyClient.user.setActivity("MW4 camo progress", { type: 3 }); // Watching
     const guild = await readyClient.guilds.fetch(GUILD_ID).catch(() => null);
     if (guild) {
       await guild.channels.fetch().catch(() => {});
@@ -82,7 +87,7 @@ client.once(Events.ClientReady, async (readyClient) => {
 
 client.on(Events.InteractionCreate, async (interaction) => {
   const isForm = interaction.isModalSubmit() && interaction.customId.startsWith("ticketform:");
-  if (!interaction.isButton() && !isForm) return;
+  if (!interaction.isButton() && !interaction.isStringSelectMenu() && !isForm) return;
   const guild = interaction.guild;
   if (!guild) return;
   const customId = interaction.customId;
@@ -96,12 +101,12 @@ client.on(Events.InteractionCreate, async (interaction) => {
 
     // ===== Staff assume o ticket =====
     if (customId === "ticketclaim") {
-      if (!interaction.member.roles.cache.some((r) => STAFF_ROLE_NAMES.includes(r.name))) {
-        await interaction.reply({ content: "Staff only • Só a equipe.", flags: MessageFlags.Ephemeral });
+      if (!isStaff(interaction)) {
+        await interaction.reply({ content: "Só a equipe • Staff only", flags: MessageFlags.Ephemeral });
         return;
       }
       const embed = EmbedBuilder.from(interaction.message.embeds[0]);
-      embed.addFields({ name: "Handled by • Atendido por", value: `<@${interaction.user.id}>` });
+      embed.addFields({ name: "Atendido por • Handled by", value: `<@${interaction.user.id}>` });
       const [, close] = interaction.message.components[0].components;
       await interaction.update({ embeds: [embed], components: [new ActionRowBuilder().addComponents(ButtonBuilder.from(close))] });
       return;
@@ -116,7 +121,7 @@ client.on(Events.InteractionCreate, async (interaction) => {
         (c) => c.isTextBased() && c.parentId === category.id && c.topic?.includes(`user:${interaction.user.id}`),
       );
       if (existing) {
-        await interaction.editReply(`⚠️ You already have an open ticket • Você já tem um ticket aberto: ${botChannelMention(existing)}`);
+        await interaction.editReply(`Você já tem um ticket aberto • You already have an open ticket: ${botChannelMention(existing)}`);
         return;
       }
       const prefix = { camo: "🎨", package: "✨", support: "❓" }[type] || "🎨";
@@ -146,8 +151,8 @@ client.on(Events.InteractionCreate, async (interaction) => {
         topic: `user:${interaction.user.id} type:${type}`,
         permissionOverwrites: overwrites,
       });
-      const answers = readAnswers(type, (id) => interaction.fields.getTextInputValue(id));
-      const message = ticketMessage({ type, userId: interaction.user.id, channelId: channel.id, answers, iconURL: guild.iconURL() });
+      const answers = readAnswers(type, interaction.fields);
+      const message = ticketMessage({ type, userId: interaction.user.id, channelId: channel.id, answers });
       const teamIds = TICKET_PING_ROLE_NAMES
         .map((n) => guild.roles.cache.find((r) => r.name === n)?.id)
         .filter(Boolean);
@@ -156,66 +161,52 @@ client.on(Events.InteractionCreate, async (interaction) => {
         content: [message.content, ...teamIds.map((id) => `<@&${id}>`)].join(" "),
         allowedMentions: { users: [interaction.user.id], roles: teamIds },
       });
-      await interaction.editReply(`✅ Ticket created • Ticket criado: ${botChannelMention(channel)}`);
+      await interaction.editReply(`Ticket criado • Ticket created: ${botChannelMention(channel)}`);
       return;
     }
 
-    // ===== Fechar ticket (confirmacao) =====
+    // ===== Fechar ticket: so a equipe, com motivo =====
     if (customId.startsWith("ticketclose:")) {
-      const row = new ActionRowBuilder().addComponents(
-        new ButtonBuilder()
-          .setCustomId(customId.replace("ticketclose:", "ticketconfirm:"))
-          .setLabel("⚠️ Confirmar fechamento • Confirm close")
-          .setStyle(ButtonStyle.Danger),
-      );
-      await interaction.reply({ content: "Fechar este ticket? • Close this ticket?", components: [row], flags: MessageFlags.Ephemeral });
-      return;
-    }
-
-    if (customId.startsWith("ticketconfirm:")) {
-      const channelId = customId.split(":")[1];
-      await interaction.deferReply({ flags: MessageFlags.Ephemeral });
-      const channel = guild.channels.cache.get(channelId) || (await guild.channels.fetch(channelId).catch(() => null));
-      if (!channel) {
-        await interaction.editReply("⚠️ Canal não encontrado • Channel not found");
+      if (!isStaff(interaction)) {
+        await interaction.reply({ content: "Só a equipe fecha o ticket. Escreva aqui que a gente encerra. • Only staff can close the ticket. Tell us here and we'll close it.", flags: MessageFlags.Ephemeral });
         return;
       }
+      await interaction.reply({ content: "Por que este ticket está fechando? Escolher já salva o histórico e apaga o canal.", components: [closeMenu(customId.split(":")[1])], flags: MessageFlags.Ephemeral });
+      return;
+    }
+
+    if (interaction.isStringSelectMenu() && customId.startsWith("ticketconfirm:")) {
+      if (!isStaff(interaction)) return;
+      await interaction.update({ content: "Salvando o histórico...", components: [] });
+      const channel = await guild.channels.fetch(customId.split(":")[1]).catch(() => null);
+      const ticket = parseTicket(channel?.topic);
+      if (!ticket) {
+        await interaction.editReply("Ticket não encontrado.");
+        return;
+      }
+      const [reason] = interaction.values;
       try {
-        const messages = await channel.messages.fetch({ limit: 100 });
-        const lines = [...messages.values()]
-          .sort((a, b) => a.createdTimestamp - b.createdTimestamp)
-          .map((m) => {
-            const atts = [...m.attachments.values()].map((a) => a.url).join(" ");
-            return `[${new Date(m.createdTimestamp).toISOString()}] ${m.author.tag}: ${m.content || ""} ${atts}`.trim();
-          });
-        const transcript = Buffer.from(lines.join("\n"), "utf8");
-        const logs =
-          findChannel(guild, "📝・logs-ticket") || findChannel(guild, "📝・logs");
-        if (logs) {
-          const summary = new EmbedBuilder()
-            .setTitle("🔒 Ticket fechado • Ticket closed")
-            .setColor(PURPLE)
-            .addFields(
-              { name: "Canal • Channel", value: channel.name, inline: true },
-              { name: "Aberto por • Opened by", value: channel.topic || "-", inline: true },
-              { name: "Fechado por • Closed by", value: `${interaction.user.tag}`, inline: true },
-            );
-          await logs.send({ embeds: [summary], files: [new AttachmentBuilder(transcript, { name: "transcript.txt" })] });
-        }
+        await saveTicket({ channel, logs: logsChannel(guild), closedBy: interaction.user.tag, reason: CLOSE_REASONS[reason] });
       } catch (e) {
         console.error("Falha transcript:", e.message);
+        await interaction.editReply(`Não consegui salvar o histórico, então o canal continua aberto. Tente de novo. Se for um arquivo grande demais, salve na mão e apague o canal. Motivo: ${e.message}`);
+        return;
       }
-      await channel.send("🔒 Fechando • Closing…").catch(() => {});
-      await interaction.editReply("✅ Fechado • Closed — transcript enviado pros logs.");
-      await sleep(3000);
-      await channel.delete("Ticket closed • Pedido encerrado").catch((e) => console.error("Falha deletar canal:", e.message));
+      let note = "Histórico salvo. Fechando o canal.";
+      if (reason === "delivered" && ticket.type !== "support") {
+        const reviews = findChannel(guild, "⭐・reviews");
+        const sent = reviews && await client.users.send(ticket.userId, reviewInvite(reviews.url)).then(() => true, () => false);
+        note += sent ? " Convite de avaliação enviado." : ` Não consegui mandar o convite de avaliação para <@${ticket.userId}>. Chame no privado.`;
+      }
+      await interaction.editReply(note);
+      await channel.delete("Pedido encerrado");
       return;
     }
   } catch (e) {
     console.error("Erro interaction:", e.message);
     try {
-      if (interaction.deferred || interaction.replied) await interaction.editReply("⚠️ Algo deu errado • Something went wrong");
-      else await interaction.reply({ content: "⚠️ Algo deu errado • Something went wrong", flags: MessageFlags.Ephemeral });
+      if (interaction.deferred || interaction.replied) await interaction.editReply("Algo deu errado • Something went wrong");
+      else await interaction.reply({ content: "Algo deu errado • Something went wrong", flags: MessageFlags.Ephemeral });
     } catch {}
   }
 });

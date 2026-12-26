@@ -2,11 +2,10 @@
 
 Bot próprio da Horizon (substitui o Horizon Ticket Site, que está off):
 
-- **Cargos por botão** no `#welcome`: idioma (🇧🇷 Brasil / 🇺🇸 English) e plataforma
-  (🎮 PlayStation / 💻 PC / 🟢 Xbox) — toggle, grupo exclusivo.
-- **Tickets**: botões no `#order-camo` (🎨 Camo, ✨ Package/Pacote, ❓ Support/Suporte)
-  abrem canal privado em `🎨・ORDERS / PEDIDOS`; botão **Close/Fechar** pede confirmação,
-  posta transcript em `📝・logs-ticket` e apaga o canal.
+- **Tickets**: botões no `🇧🇷・ticket` e `🇺🇸・ticket` abrem um formulário com plataforma e criam um canal privado em `🎨・ORDERS / PEDIDOS`.
+  Só a equipe fecha, com motivo. O histórico e os anexos vão para `📝・logs-ticket` antes de apagar o canal.
+- **Analytics**: entradas, respostas, saídas e tickets em `📊・analytics`.
+- Idioma e plataforma: Onboarding nativo do Discord.
 
 ## Rodar
 
@@ -23,6 +22,6 @@ com `start-bot.bat`, ou subir num VPS/Render/Railway com `npm start` (manter o `
 
 ## Opcional (transcript completo)
 
-No Discord Developer Portal do app do bot, ativar **Message Content Intent** completa o texto
+No Discord Developer Portal do app do bot, deixar ativos **Server Members Intent** (o bot não liga sem ele) e **Message Content Intent**, que completa o texto
 das mensagens no transcript. Sem isso, o transcript sai com autor/horário/anexos, mas o conteúdo
 de mensagens de terceiros pode vir vazio. Botões e cargos funcionam sem ela.
