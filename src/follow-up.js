@@ -1,0 +1,52 @@
+// Segura o cliente que ficou parado: avisa a equipe quando ninguem respondeu e chama o cliente uma vez no dia seguinte.
+import { ChannelType, Events } from "discord.js";
+import { parseTicket } from "./analytics.js";
+import { nudgeText } from "./ticket-ui.js";
+
+const STAFF_CHANNEL = "📣・avisos-staff";
+const MIN = 6e4;
+const HOUR = 60 * MIN;
+const CHECK_EVERY = 5 * MIN;
+// Janelas com fim: se o bot ficar fora do ar, ele nao volta mexendo em ticket antigo.
+const ALERT = [10 * MIN, HOUR];
+const NUDGE = [20 * HOUR, 26 * HOUR];
+const within = ([from, to], age) => age >= from && age < to;
+
+export async function checkTicket(channel, { staffChannel, teamIds, now = Date.now() }) {
+  const ticket = parseTicket(channel.topic);
+  if (!ticket) return;
+  const age = now - channel.createdTimestamp;
+  const alert = within(ALERT, age), nudge = within(NUDGE, age) && channel.topic.endsWith(" auto");
+  const member = channel.guild.members.cache.get(ticket.userId);
+  if (!member || !(alert || nudge)) return; // quem ja saiu do servidor nao espera resposta
+
+  const messages = [...(await channel.messages.fetch({ limit: 100 })).values()];
+  const people = messages.filter((m) => !m.author.bot);
+  const claimed = messages.some((m) => m.author.bot && m.embeds[0]?.fields?.length);
+  if (claimed || people.some((m) => m.author.id !== ticket.userId)) return; // a equipe ja esta cuidando
+
+  if (alert) {
+    const warned = (await staffChannel.messages.fetch({ limit: 100 })).some((m) => m.author.bot && m.content.includes(`<#${channel.id}>`));
+    if (!warned) await staffChannel.send({ content: `${teamIds.map((id) => `<@&${id}>`).join(" ")} ninguém respondeu <#${channel.id}> ainda, e o cliente está esperando.`, allowedMentions: { roles: teamIds } });
+    return;
+  }
+  const picked = !messages.some((m) => m.components.some((r) => r.components.some((c) => c.customId?.startsWith("ticketpick:"))));
+  const text = nudgeText(member.roles.cache.some((r) => r.name === "🇺🇸・English") ? "en" : "br", ticket.userId);
+  if (people.length || picked || messages.some((m) => m.content === text)) return;
+  await channel.send({ content: text, allowedMentions: { users: [ticket.userId] } });
+}
+
+export function startFollowUp(client, { guildId, category, teamRoleNames }) {
+  async function run() {
+    const guild = client.guilds.cache.get(guildId);
+    const channels = guild?.channels.cache;
+    const staffChannel = channels?.find((c) => c.name === STAFF_CHANNEL);
+    if (!staffChannel) return console.error(`Canal ${STAFF_CHANNEL} nao encontrado: sem aviso de ticket parado.`);
+    const teamIds = teamRoleNames.map((n) => guild.roles.cache.find((r) => r.name === n)?.id).filter(Boolean);
+    const parent = channels.find((c) => c.type === ChannelType.GuildCategory && c.name === category);
+    for (const channel of channels.filter((c) => c.parentId === parent?.id && c.type === ChannelType.GuildText).values()) {
+      await checkTicket(channel, { staffChannel, teamIds }).catch((e) => console.error("Falha aviso de ticket:", e.message));
+    }
+  }
+  client.once(Events.ClientReady, () => setInterval(run, CHECK_EVERY).unref());
+}

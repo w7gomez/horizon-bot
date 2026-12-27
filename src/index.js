@@ -6,12 +6,13 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
   MessageFlags,
-  Client, GatewayIntentBits, EmbedBuilder, ActionRowBuilder, ButtonBuilder,
+  Client, GatewayIntentBits, EmbedBuilder,
   ChannelType, PermissionFlagsBits, Events,
 } from "discord.js";
-import { ticketMessage, closeMenu, reviewInvite, CLOSE_REASONS } from "./ticket-ui.js";
+import { ticketMessage, closeMenu, reviewInvite, pickReply, componentsWithout, CLOSE_REASONS } from "./ticket-ui.js";
 import { saveTicket } from "./transcript.js";
 import { parseTicket, startAnalytics } from "./analytics.js";
+import { startFollowUp } from "./follow-up.js";
 
 function loadEnv() {
   if (process.env.DISCORD_TOKEN) {
@@ -99,7 +100,7 @@ async function createTicket(guild, category, user, { type, lang, auto = false })
   const teamIds = roleIds(TICKET_PING_ROLE_NAMES);
   await channel.send({
     ...message,
-    content: [message.content, ...teamIds.map((id) => `<@&${id}>`)].join(" "),
+    content: `${message.content}\n${teamIds.map((id) => `<@&${id}>`).join(" ")}`.trim(),
     allowedMentions: { users: [user.id], roles: teamIds },
   });
   return channel;
@@ -124,6 +125,7 @@ async function openFromForm(member) {
   }
 }
 startAnalytics(client, { guildId: GUILD_ID, staffRoleNames: STAFF_ROLE_NAMES, onAnswered: openFromForm });
+startFollowUp(client, { guildId: GUILD_ID, category: ORDERS_CATEGORY, teamRoleNames: TICKET_PING_ROLE_NAMES });
 
 client.once(Events.ClientReady, async (readyClient) => {
   console.log(`Online como ${readyClient.user.tag}`);
@@ -155,8 +157,19 @@ client.on(Events.InteractionCreate, async (interaction) => {
       }
       const embed = EmbedBuilder.from(interaction.message.embeds[0]);
       embed.addFields({ name: "Atendido por • Handled by", value: `<@${interaction.user.id}>` });
-      const [, close] = interaction.message.components[0].components;
-      await interaction.update({ embeds: [embed], components: [new ActionRowBuilder().addComponents(ButtonBuilder.from(close))] });
+      await interaction.update({ embeds: [embed], components: componentsWithout(interaction.message, "ticketclaim") });
+      return;
+    }
+
+    // ===== Cliente escolhe a camo na lista =====
+    if (interaction.isStringSelectMenu() && customId.startsWith("ticketpick:")) {
+      if (parseTicket(interaction.channel.topic)?.userId !== interaction.user.id) {
+        await interaction.reply({ content: "Só o cliente escolhe aqui • Only the customer can pick here", flags: MessageFlags.Ephemeral });
+        return;
+      }
+      await interaction.update({ components: componentsWithout(interaction.message, "ticketpick:") });
+      const proofs = findChannel(guild, "📸・proofs");
+      await interaction.followUp(pickReply({ lang: customId.split(":")[1], name: interaction.values[0], proofs: proofs ? `<#${proofs.id}>` : "" }));
       return;
     }
 

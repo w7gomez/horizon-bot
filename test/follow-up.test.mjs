@@ -1,0 +1,58 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { Collection } from "discord.js";
+import { checkTicket } from "../src/follow-up.js";
+
+const MIN = 6e4, HOUR = 60 * MIN;
+const opening = { author: { bot: true, id: "99" }, content: "E aí", embeds: [{}], components: [{ components: [{ customId: "ticketpick:br" }] }] };
+const from = (id) => ({ author: { bot: false, id }, content: "", embeds: [], components: [] });
+const box = (list) => ({
+  list, messages: { fetch: async () => new Collection(list.map((m, i) => [String(i), m])) },
+  send: async (m) => list.push({ author: { bot: true, id: "99" }, embeds: [], components: [], ...m }),
+});
+
+function setup(messages, { topic = "user:1 type:camo auto", roles = [], here = true } = {}) {
+  const staffChannel = box([]);
+  const members = new Collection(here ? [["1", { roles: { cache: new Collection(roles.map((name) => [name, { name }])) } }]] : []);
+  const channel = { ...box(messages), id: "t1", topic, createdTimestamp: 0, guild: { members: { cache: members } } };
+  return { channel, staff: staffChannel.list, at: (now) => checkTicket(channel, { staffChannel, teamIds: ["5"], now }) };
+}
+
+test("equipe e avisada uma vez, fora do ticket, quando ninguem respondeu", async () => {
+  const s = setup([opening, from("1")]);
+  await s.at(5 * MIN);
+  assert.equal(s.staff.length, 0);
+  await s.at(10 * MIN);
+  await s.at(15 * MIN);
+  assert.equal(s.staff.length, 1);
+  assert.match(s.staff[0].content, /<@&5>.*<#t1>/);
+  assert.equal(s.channel.list.length, 2);
+});
+
+test("sem aviso se a equipe respondeu, assumiu, o cliente saiu ou o ticket e antigo", async () => {
+  const claimed = { ...opening, embeds: [{ fields: [{ name: "Atendido por" }] }] };
+  for (const s of [setup([opening, from("7")]), setup([claimed]), setup([opening], { here: false }), setup([opening], { topic: null })]) {
+    await s.at(12 * MIN);
+    await s.at(21 * HOUR);
+    assert.equal(s.staff.length, 0);
+    assert.equal(s.channel.list.filter((m) => m.author.bot).length <= 1, true);
+  }
+  const old = setup([opening]);
+  await old.at(90 * MIN);
+  await old.at(30 * HOUR);
+  assert.equal(old.staff.length + old.channel.list.length, 1);
+});
+
+test("cliente calado e chamado uma vez no dia seguinte, no idioma dele", async () => {
+  const s = setup([opening], { roles: ["🇺🇸・English"] });
+  await s.at(20 * HOUR);
+  await s.at(21 * HOUR);
+  assert.equal(s.channel.list.length, 2);
+  assert.match(s.channel.list[1].content, /^Hey <@1>/);
+  const picked = { ...opening, components: [] };
+  for (const quiet of [setup([opening, from("1")]), setup([picked]), setup([opening], { topic: "user:1 type:camo" })]) {
+    const before = quiet.channel.list.length;
+    await quiet.at(20 * HOUR);
+    assert.equal(quiet.channel.list.length, before);
+  }
+});
