@@ -7,7 +7,7 @@ const PURPLE = 0x7c3aed;
 // O ticket abre com um clique; as perguntas ficam na conversa, no idioma do canal onde a pessoa clicou.
 const OPENING = {
   br: {
-    hello: (user) => `E aí, ${user}! Que bom ter você aqui. Sou o bot da Horizon e já chamei a equipe do Axadasz e do Gomez pra te atender.`,
+    hello: (user) => `E aí, ${user}! Que bom ter você aqui. Sou o bot da Horizon e já chamei a equipe pra te atender.`,
     pick: "Escolha aqui",
     unsure: "Não sei ainda",
     packages: ["As três do DMZ", "Camos do Multiplayer", "Camos do Warzone", "Arsenal todo (Divergence)"],
@@ -23,7 +23,7 @@ const OPENING = {
     footer: "Pagamento e acesso só dentro deste ticket. Não escreva sua senha aqui.",
   },
   en: {
-    hello: (user) => `Hey ${user}, good to have you here. I'm the Horizon bot, and I just called Axadasz and Gomez's team to help you.`,
+    hello: (user) => `Hey ${user}, good to have you here. I'm the Horizon bot, and I just called the team to help you.`,
     pick: "Pick here",
     unsure: "Not sure yet",
     packages: ["All three DMZ camos", "Multiplayer camos", "Warzone camos", "Whole arsenal (Divergence)"],
