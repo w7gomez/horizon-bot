@@ -21,7 +21,7 @@ export function parseTicket(topic) {
   return userId ? { userId, type } : null;
 }
 
-export function startAnalytics(client, { guildId, staffRoleNames }) {
+export function startAnalytics(client, { guildId, staffRoleNames, onAnswered }) {
   let guild, prompts = [], uses = new Map();
   const channel = () => guild?.channels.cache.find((c) => c.name === ANALYTICS_CHANNEL);
   const isStaff = (m) => m.roles.cache.some((r) => staffRoleNames.includes(r.name));
@@ -56,7 +56,9 @@ export function startAnalytics(client, { guildId, staffRoleNames }) {
   client.on(Events.GuildMemberUpdate, safe(async (before, m) => {
     if (skip(m) || before.flags.has(GuildMemberFlags.CompletedOnboarding) || !m.flags.has(GuildMemberFlags.CompletedOnboarding)) return;
     await new Promise((r) => setTimeout(r, 3000)); // os cargos das respostas podem chegar logo depois
-    await say(`Respondeu: <@${m.id}> (${m.user.tag}), ${answersText(await m.fetch(true)) || "sem respostas"}`);
+    const fresh = await m.fetch(true);
+    await say(`Respondeu: <@${m.id}> (${m.user.tag}), ${answersText(fresh) || "sem respostas"}`);
+    await onAnswered?.(fresh);
   }));
 
   client.on(Events.GuildMemberRemove, safe(async (m) => {
@@ -69,6 +71,6 @@ export function startAnalytics(client, { guildId, staffRoleNames }) {
   client.on(Events.ChannelCreate, safe(async (c) => {
     const ticket = guild && c.guild.id === guildId && parseTicket(c.topic);
     if (!ticket) return;
-    await say(`Abriu ticket: <@${ticket.userId}>, ${{ camo: "uma camo", package: "pacote" }[ticket.type] || "suporte"}`);
+    await say(`Abriu ticket: <@${ticket.userId}>, ${{ camo: "uma camo", package: "pacote" }[ticket.type] || "suporte"}${c.topic.endsWith(" auto") ? ", pelo formulário" : ""}`);
   }));
 }

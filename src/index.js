@@ -69,7 +69,61 @@ function botChannelMention(channel) {
 
 const logsChannel = (guild) => findChannel(guild, "📝・logs-ticket") || findChannel(guild, "📝・logs");
 const isStaff = (interaction) => interaction.member.roles.cache.some((r) => STAFF_ROLE_NAMES.includes(r.name));
-startAnalytics(client, { guildId: GUILD_ID, staffRoleNames: STAFF_ROLE_NAMES });
+const opening = new Set(); // quem esta abrindo ticket agora: segura o clique duplo
+// Resposta do formulario que ja autoriza a equipe a abrir o ticket (o texto da opcao avisa isso).
+const WANTS = { "want・Single camo": "camo", "want・Camo bundle": "package" };
+const MAX_AUTO_TICKETS = 40; // a categoria aguenta 50 canais: sobra espaco para quem clica no painel
+
+const ticketOf = (guild, category, userId) => guild.channels.cache.find(
+  (c) => c.isTextBased() && c.parentId === category.id && c.topic?.includes(`user:${userId}`),
+);
+
+async function createTicket(guild, category, user, { type, lang, auto = false }) {
+  const prefix = { camo: "🎨", package: "✨", support: "❓" }[type] || "🎨";
+  const cleanName = user.username.toLowerCase().replace(/[^a-z0-9-]/g, "").slice(0, 24) || "cliente";
+  const roleIds = (names) => names.map((n) => guild.roles.cache.find((r) => r.name === n)?.id).filter(Boolean);
+  const { ViewChannel, SendMessages, ReadMessageHistory, AttachFiles, ManageMessages } = PermissionFlagsBits;
+  const channel = await guild.channels.create({
+    name: `${prefix}-${cleanName}`,
+    type: ChannelType.GuildText,
+    parent: category.id,
+    topic: `user:${user.id} type:${type}${auto ? " auto" : ""}`,
+    permissionOverwrites: [
+      { id: guild.id, deny: [ViewChannel] },
+      { id: user.id, allow: [ViewChannel, SendMessages, ReadMessageHistory, AttachFiles] },
+      { id: client.user.id, allow: [ViewChannel, SendMessages, ReadMessageHistory, ManageMessages] },
+      ...roleIds(STAFF_ROLE_NAMES).map((id) => ({ id, allow: [ViewChannel, SendMessages, ReadMessageHistory] })),
+    ],
+  });
+  const message = ticketMessage({ type, userId: user.id, channelId: channel.id, lang, auto });
+  const teamIds = roleIds(TICKET_PING_ROLE_NAMES);
+  await channel.send({
+    ...message,
+    content: [message.content, ...teamIds.map((id) => `<@&${id}>`)].join(" "),
+    allowedMentions: { users: [user.id], roles: teamIds },
+  });
+  return channel;
+}
+
+// Quem respondeu no formulario que quer camo ou pacote ja cai num ticket aberto.
+async function openFromForm(member) {
+  const names = member.roles.cache.map((r) => r.name);
+  const want = Object.keys(WANTS).find((n) => names.includes(n));
+  if (!want || names.some((n) => STAFF_ROLE_NAMES.includes(n)) || opening.has(member.id)) return;
+  opening.add(member.id);
+  try {
+    const category = await ensureOrdersCategory(member.guild);
+    if (ticketOf(member.guild, category, member.id)) return;
+    if (member.guild.channels.cache.filter((c) => c.parentId === category.id).size >= MAX_AUTO_TICKETS) {
+      console.error("Tickets demais abertos: o formulario parou de abrir novos.");
+      return;
+    }
+    await createTicket(member.guild, category, member.user, { type: WANTS[want], lang: names.includes("🇺🇸・English") ? "en" : "br", auto: true });
+  } finally {
+    opening.delete(member.id);
+  }
+}
+startAnalytics(client, { guildId: GUILD_ID, staffRoleNames: STAFF_ROLE_NAMES, onAnswered: openFromForm });
 
 client.once(Events.ClientReady, async (readyClient) => {
   console.log(`Online como ${readyClient.user.tag}`);
@@ -84,8 +138,6 @@ client.once(Events.ClientReady, async (readyClient) => {
     console.error("Erro no ready:", e.message);
   }
 });
-
-const opening = new Set(); // quem esta abrindo ticket agora: segura o clique duplo
 
 client.on(Events.InteractionCreate, async (interaction) => {
   if (!interaction.isButton() && !interaction.isStringSelectMenu()) return;
@@ -116,50 +168,13 @@ client.on(Events.InteractionCreate, async (interaction) => {
       const type = customId.split(":")[1];
       await interaction.deferReply({ flags: MessageFlags.Ephemeral });
       const category = await ensureOrdersCategory(guild);
-      const existing = guild.channels.cache.find(
-        (c) => c.isTextBased() && c.parentId === category.id && c.topic?.includes(`user:${interaction.user.id}`),
-      );
+      const existing = ticketOf(guild, category, interaction.user.id);
       if (existing) {
         await interaction.editReply(`Você já tem um ticket aberto • You already have an open ticket: ${botChannelMention(existing)}`);
         return;
       }
-      const prefix = { camo: "🎨", package: "✨", support: "❓" }[type] || "🎨";
-      const cleanName = interaction.user.username.toLowerCase().replace(/[^a-z0-9-]/g, "").slice(0, 24) || "cliente";
-      const staffIds = STAFF_ROLE_NAMES
-        .map((n) => guild.roles.cache.find((r) => r.name === n)?.id)
-        .filter(Boolean);
-      const overwrites = [
-        { id: guild.id, deny: [PermissionFlagsBits.ViewChannel] },
-        {
-          id: interaction.user.id,
-          allow: [PermissionFlagsBits.ViewChannel, PermissionFlagsBits.SendMessages, PermissionFlagsBits.ReadMessageHistory, PermissionFlagsBits.AttachFiles],
-        },
-        {
-          id: client.user.id,
-          allow: [PermissionFlagsBits.ViewChannel, PermissionFlagsBits.SendMessages, PermissionFlagsBits.ReadMessageHistory, PermissionFlagsBits.ManageMessages],
-        },
-        ...staffIds.map((id) => ({
-          id,
-          allow: [PermissionFlagsBits.ViewChannel, PermissionFlagsBits.SendMessages, PermissionFlagsBits.ReadMessageHistory],
-        })),
-      ];
-      const channel = await guild.channels.create({
-        name: `${prefix}-${cleanName}`,
-        type: ChannelType.GuildText,
-        parent: category.id,
-        topic: `user:${interaction.user.id} type:${type}`,
-        permissionOverwrites: overwrites,
-      });
       const lang = interaction.channel.name.startsWith("🇺🇸") ? "en" : "br";
-      const message = ticketMessage({ type, userId: interaction.user.id, channelId: channel.id, lang });
-      const teamIds = TICKET_PING_ROLE_NAMES
-        .map((n) => guild.roles.cache.find((r) => r.name === n)?.id)
-        .filter(Boolean);
-      await channel.send({
-        ...message,
-        content: [message.content, ...teamIds.map((id) => `<@&${id}>`)].join(" "),
-        allowedMentions: { users: [interaction.user.id], roles: teamIds },
-      });
+      const channel = await createTicket(guild, category, interaction.user, { type, lang });
       await interaction.editReply(`Ticket criado • Ticket created: ${botChannelMention(channel)}`);
       return;
     }

@@ -29,17 +29,17 @@ const CAMOS = {
   mp: {
     "Mercurial Drift": ["1583519592414969974", "mercurial-drift", "299", 59, 79],
     "Polyatomic Reforged": ["1583519599662469131", "polyatomic-reforged", "449", 89, 109],
-    "Orion Reforged": ["1583519603454251140", "orion-reforged", "649", 129, 149],
+    "Orion Reforged": ["1583519603454251140", "orion-reforged", "499", 129, 149],
   },
   wz: {
     Parallax: ["1583519610005626921", "parallax", "349", 69, 79],
     "Damascus Reforged": ["1583519614086811671", "damascus-reforged", "349", 69, 99],
-    Empyros: ["1583519618797142289", "empyros", "649", 129, 139],
+    Empyros: ["1583519618797142289", "empyros", "499", 129, 139],
   },
   dmz: {
     Chiral: ["1583519623587045528", "chiral", "449", 89, 99],
-    "Ripple Tide": ["1583519627336491210", "ripple-tide", "549", 109, 119],
-    Helio: ["1583519631358828545", "helio", "699", 139, 179],
+    "Ripple Tide": ["1583519627336491210", "ripple-tide", "499", 109, 119],
+    Helio: ["1583519631358828545", "helio", "549", 139, 179],
   },
 };
 const MODE = { mp: "Multiplayer", wz: "Warzone", dmz: "DMZ" };
@@ -60,11 +60,11 @@ for (const [mode, camos] of Object.entries(CAMOS)) {
   for (const [name, [id, cover, brl, founder, regular]] of Object.entries(camos)) {
     const price = REGULAR ? `**US$ ${regular}**` : `**US$ ${founder}** until January 5, regular US$ ${regular}`;
     edit(name, id, id, post(name, cover,
-      `**R$ ${brl}**\nMastery de ${MODE[mode]}, no PlayStation, PC e Xbox\nJogado na mão, na sua conta, em até 1 semana`,
-      `${price}\n${MODE[mode]} mastery, on PlayStation, PC and Xbox\nPlayed by hand, on your account, in up to 1 week`));
+      `**R$ ${brl}**\nMastery de ${MODE[mode]}, no PlayStation, PC e Xbox\nJogado na mão, na sua conta, com entrega rápida`,
+      `${price}\n${MODE[mode]} mastery, on PlayStation, PC and Xbox\nPlayed by hand, on your account, with fast delivery`));
   }
 }
-const base = (name, id, cover, ptPrice, enPrice, ptNote, enNote, time = ["em até 1 semana", "in up to 1 week"]) => edit(name, id, id, post(name, cover,
+const base = (name, id, cover, ptPrice, enPrice, ptNote, enNote, time = ["com entrega rápida", "with fast delivery"]) => edit(name, id, id, post(name, cover,
   `**${ptPrice}**\n${ptNote}\nNo PlayStation, PC e Xbox\nJogado na mão, na sua conta, ${time[0]}`,
   `**${enPrice}**\n${enNote}\nOn PlayStation, PC and Xbox\nPlayed by hand, on your account, ${time[1]}`));
 const QUOTED = ["com prazo confirmado no ticket", "with the delivery time confirmed in your ticket"];
@@ -80,11 +80,11 @@ const prices = (lang, ids, head, combo, basePrices, labels) => {
   const say = (i, title, description, components) => edit(`prices ${lang === BR ? "br" : "en"} ${i + 1}`, lang.prices, ids[i], { embeds: [{ title, color: COLOR, description }], components: components && [row(...components)] });
   say(0, ...head);
   ["mp", "wz", "dmz"].forEach((mode, i) => say(i + 1, `${MODE[mode]} mastery`,
-    [...Object.entries(CAMOS[mode]), ...(mode === "dmz" ? [[combo, [, , "1.499", 299, COMBO_REGULAR]]] : [])].map(line).join("\n"), [link(labels[0], FORUM[mode])]));
+    [...Object.entries(CAMOS[mode]), ...(mode === "dmz" ? [[combo, [, , "1.299", 299, COMBO_REGULAR]]] : [])].map(line).join("\n"), [link(labels[0], FORUM[mode])]));
   say(4, labels[3], basePrices.join("\n"), [link(labels[0], FORUM.base), link(labels[1], lang.ticket), link(labels[2], PROOFS)]);
 };
 prices(BR, ["1583523309662765146", "1583523314603659484", "1583523319485964380", "1583523323516682476", "1583523328063176825"],
-  ["Preços", "PlayStation, PC e Xbox. PIX, PayPal ou cartão.\nO que você já desbloqueou abate no preço. Uma camo leva até 1 semana, e o prazo é confirmado no ticket."],
+  ["Preços", "PlayStation, PC e Xbox. PIX, PayPal ou cartão.\nO que você já desbloqueou abate no preço.\nEntrega rápida: Chiral e Ripple Tide já saíram em menos de 2 dias. O seu prazo vem com o orçamento."],
   "As três", [
     "**Gold**\nR$ 45 por arma",
     "**Platinum**\nR$ 20 por arma\nPede Gold na classe toda",
@@ -93,7 +93,7 @@ prices(BR, ["1583523309662765146", "1583523314603659484", "1583523319485964380",
     "**Pyroclast**\nSob consulta",
   ], ["Detalhes", "Abrir ticket", "Entregas", "Base e prestígio"]);
 prices(EN, ["1586477482339598461", "1586477483975508109", "1586477485573284034", "1586477486647156810", "1586477487611838566"],
-  ["Prices", `PlayStation, PC and Xbox. PayPal or card.\nWhat you already unlocked comes off the price. A single camo takes up to 1 week, and we confirm the time in your ticket.${REGULAR ? "" : "\nFounders price until January 5. Regular price after that."}`],
+  ["Prices", `PlayStation, PC and Xbox. PayPal or card.\nWhat you already unlocked comes off the price.\nFast delivery: we've finished Chiral and Ripple Tide in under 2 days each. Your delivery time comes with your quote.${REGULAR ? "" : "\nFounders price until January 5. Regular price after that."}`],
   "All three", [
     "**Gold**\nUS$ 9 per weapon",
     "**Platinum**\nUS$ 4 per weapon\nNeeds Gold on the whole class",
@@ -117,7 +117,7 @@ edit("como-funciona", BR.how, "1583519462571638939", {
 • Battle.net e Xbox: combinamos o acesso no ticket.
 **5. A gente joga.** Na entrega você recebe prints ou vídeo.
 
-Jogado na mão, na sua conta. Uma camo leva até 1 semana.`)],
+Jogado na mão, na sua conta. Entrega rápida: Chiral e Ripple Tide já saíram em menos de 2 dias.`)],
   components: [row(link("Preços", BR.prices), link("Abrir ticket", BR.ticket), link("Entregas", PROOFS))],
 });
 edit("how-it-works", EN.how, "1586477478652809331", {
@@ -133,7 +133,7 @@ edit("how-it-works", EN.how, "1586477478652809331", {
 • Battle.net and Xbox: we agree on access in your ticket.
 **5. We play.** At delivery you get screenshots or video.
 
-Played by hand, on your account. A single camo takes up to 1 week.`)],
+Played by hand, on your account. Fast delivery: we've finished Chiral and Ripple Tide in under 2 days each.`)],
   components: [row(link("Prices", EN.prices), link("Open a ticket", EN.ticket), link("Proofs", PROOFS))],
 });
 const [AX, GZ, VG] = ["<@519200651172118531>", "<@1105526635219927070>", "<@789842067638452276>"];
@@ -230,11 +230,13 @@ const faq = (label, channel, message, title, answers) => patchLive(label, channe
 faq("faq br", "FAQ_BR", "1583519480800350380", "Perguntas frequentes", {
   "Quem está por trás da Horizon?": `Ex-pros de Warzone. Os founders **Axadasz** (${AX}), mais de 10× Top 250, EWC 2026 e final mundial da WSOW 2025, e **Gomez** (${GZ}), 3× Top 250. E o player **VaghettiWZ** (${VG}), 1× Top 250.`,
   "Preciso passar minha senha?": "No PlayStation e na Steam, não. A gente manda o QR Code no ticket e você escaneia com o celular. Na Battle.net e no Xbox, o acesso é combinado dentro do ticket. Nunca pedimos senha nem código SMS no privado.",
+  "Quanto tempo demora?": "Entrega rápida: Chiral e Ripple Tide já saíram em menos de 2 dias. Depende da camo e do seu progresso, por isso confirmamos no ticket.",
   "Quanto custa e como pago?": "O valor depende da camo e do progresso atual. Pagamento por PIX, PayPal ou cartão, sempre dentro do ticket.",
 });
 faq("faq en", "FAQ_EN", "1583532330587525302", "Frequently asked questions", {
   "Who is behind Horizon?": `Ex-pro Warzone players. Founders **Axadasz** (${AX}), Top 250 more than 10 times, EWC 2026 and WSOW 2025 Global Finals, and **Gomez** (${GZ}), Top 250 3 times. Plus player **VaghettiWZ** (${VG}), Top 250 once.`,
   "Do I need to share my password?": "On PlayStation and Steam, no. We send the QR Code in your ticket and you scan it with your phone. On Battle.net and Xbox, access is agreed inside the ticket. We never ask for a password or SMS code in DMs.",
+  "How long does it take?": "Fast delivery: we've finished Chiral and Ripple Tide in under 2 days each. It depends on the camo and your current progress, so we confirm it in your ticket.",
   "How much is it and how do I pay?": "Price depends on the camo and your current progress. PayPal or card, always inside the ticket. In Brazil, also PIX.",
 });
 
@@ -245,11 +247,13 @@ patchLive("anuncio fixado", "NEWS", "1585003000693391487", (embeds) => {
       ["na sua conta, pelo nosso PlayStation. Somos", "na sua conta, no PlayStation, PC e Xbox. Somos"],
       ["você escolhe a camo, abre um ticket e a gente joga. No PlayStation, você escaneia nosso QR Code com o celular, sem senha. No PC e no Xbox, combinamos o acesso no ticket.",
         "você escolhe a camo, abre um ticket e a gente joga. No PlayStation e na Steam, você escaneia nosso QR Code com o celular, sem senha. Na Battle.net e no Xbox, combinamos o acesso no ticket."],
+      ["Uma camo leva até 1 semana.", "Entrega rápida: Chiral e Ripple Tide já saíram em menos de 2 dias."],
     ], "anuncio pt") },
     { ...en, title: "Want the camo without the grind?", description: swap(en.description, [
       ["on your account, from our PlayStation. We're", "on your account, on PlayStation, PC and Xbox. We're"],
       ["choose your camo, open a ticket, and we play. On PlayStation, you scan our QR Code with your phone, no password. On PC and Xbox, we agree on access in your ticket.",
         "choose your camo, open a ticket, and we play. On PlayStation and Steam, you scan our QR Code with your phone, no password. On Battle.net and Xbox, we agree on access in your ticket."],
+      ["A single camo takes up to 1 week.", "Fast delivery: we've finished Chiral and Ripple Tide in under 2 days each."],
     ], "anuncio en") },
   ];
 }, "banner-horizon.png");
