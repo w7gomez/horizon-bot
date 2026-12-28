@@ -20,8 +20,8 @@ test("preco muda so depois do dia 05/01, no horario de Brasilia", () => {
 test("toda opcao da lista tem preco, menos a que a equipe responde", () => {
   const noPrice = new Set();
   for (const lang of ["br", "en"]) for (const type of ["camo", "package"]) {
-    const menu = ticketMessage({ type, userId: "1", lang }).components[0].toJSON().components[0];
-    for (const { value } of menu.options) if (!priceText(value, lang, LAST)) noPrice.add(value);
+    const list = type === "camo" ? modeReply({ lang, type, mode: "all" }) : ticketMessage({ type, userId: "1", lang });
+    for (const { value } of row(list)[0].options) if (!priceText(value, lang, LAST)) noPrice.add(value);
   }
   assert.deepEqual([...noPrice].sort(), ["Not sure yet", "Não sei ainda", "Pyroclast"]);
 });
@@ -111,14 +111,18 @@ test("todo caminho chega no pedido, com foto que existe e texto curto", () => {
       for (const c of row(m)) follow(c.custom_id);
     };
     const first = check(ticketMessage({ type, userId: "1", lang }));
-    for (const { value } of row(first)[0].options) for (const c of row(check(pickReply({ lang, type, name: value })))) follow(c.custom_id);
+    const list = type === "camo" ? check(modeReply({ lang, type, mode: "all" })) : first;
+    for (const { value } of row(list)[0].options) for (const c of row(check(pickReply({ lang, type, name: value })))) follow(c.custom_id);
+    const before = orders;
+    if (type === "camo") for (const c of row(first)) if (!c.custom_id.endsWith(":all:camo")) follow(c.custom_id);
+    assert.equal(orders, before); // os botoes de modo levam aos mesmos pedidos da lista
     // camo: 9 maestrias x 3, 3 por arma x 5, Pyroclast e o pacote do DMZ x 3. pacote: 3 x 3 e a Divergence x 2.
     assert.equal(orders, type === "camo" ? 46 : 11);
   }
 });
 
 test("miniatura entra no menu quando existe", () => {
-  const { options } = row(ticketMessage({ type: "camo", userId: "1", lang: "br", emojis: { chiral: "55" } }))[0];
+  const { options } = row(modeReply({ lang: "br", type: "camo", mode: "all", emojis: { chiral: "55" } }))[0];
   assert.equal(options[0].value, "Chiral");
   assert.equal(options[0].emoji.id, "55");
   assert.equal(options[1].emoji, undefined);
@@ -126,7 +130,7 @@ test("miniatura entra no menu quando existe", () => {
 
 test("15% de Natal some sozinho depois do dia 05/01", () => {
   const texts = () => ["br", "en"].flatMap((lang) => [
-    said(ticketMessage({ type: "camo", userId: "1", lang })), JSON.stringify(row(ticketMessage({ type: "camo", userId: "1", lang }))),
+    said(ticketMessage({ type: "camo", userId: "1", lang })), JSON.stringify(row(modeReply({ lang, type: "camo", mode: "all" }))),
     said(pickReply({ lang, type: "camo", name: "Chiral" })), said(baseReply({ lang, answer: "yes", name: "Chiral" })),
     said(orderReply({ lang, answer: "yes", name: "Chiral", roleNames: [], teamIds: [] })), nudgeText({ lang, userId: "1", type: "camo" }), nudgeText({ lang, userId: "1", type: "package" }),
   ]);
@@ -137,4 +141,16 @@ test("15% de Natal some sozinho depois do dia 05/01", () => {
   for (const t of texts()) assert.doesNotMatch(t, /15%|antes R\$|was US\$|undefined/);
   assert.match(said(pickReply({ lang: "br", type: "camo", name: "Chiral" })), /Chiral, R\$ 449 /);
   assert.doesNotMatch(said(baseReply({ lang: "br", answer: "team", name: "Pyroclast" })), /15%/);
+});
+
+test("camo solta comeca pelo modo e mostra no maximo 4 camos por vez", () => {
+  const first = row(ticketMessage({ type: "camo", userId: "1", lang: "br" }));
+  assert.deepEqual(first.map((c) => c.label), ["DMZ", "Multiplayer", "Warzone", "Gold e outras", "Ver todas", "Equipe • Staff"]);
+  const shown = ["DMZ", "Multiplayer", "Warzone", "base"].flatMap((mode) => {
+    const camos = row(modeReply({ lang: "br", type: "camo", mode })).map((c) => c.custom_id.split(":")[2]);
+    assert.ok(camos.length <= 4);
+    return camos;
+  });
+  const all = row(modeReply({ lang: "br", type: "camo", mode: "all" }))[0].options.map((o) => o.value);
+  assert.deepEqual([...shown, "Não sei ainda"], all); // nenhuma camo se perde
 });

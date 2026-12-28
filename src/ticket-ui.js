@@ -11,14 +11,18 @@ const PURPLE = 0x7c3aed;
 const FAST = ["Chiral", "Ripple Tide"];
 // DMZ primeiro: e o que entregamos mais rapido e muita gente nem conhece.
 const MODE_ORDER = ["DMZ", "Multiplayer", "Warzone"];
-const CAMOS = [...MODE_ORDER.flatMap((m) => MODES[m]), "Gold", "Platinum", "Harmonic Break", "Pyroclast"];
+const BASES = ["Gold", "Platinum", "Harmonic Break", "Pyroclast"];
+const CAMOS = [...MODE_ORDER.flatMap((m) => MODES[m]), ...BASES];
+// Grupos da primeira pergunta: 3 ou 4 camos por vez, em vez de 14 de uma vez. "all" abre a lista inteira.
+const groupCamos = (group) => MODES[group] || BASES;
 const WEAPON_COUNTS = ["1", "3", "5", "10"];
 
 const TEXT = {
   br: {
     hello: (user) => `E aí, ${user}! Esse chat é só seu e da nossa equipe.`,
     ask: {
-      camo: ["1 de 3 · Qual camo você quer?", "Toca em **Escolher camo** aqui embaixo."],
+      camo: ["1 de 3 · O que você joga?", "Toca no modo e vê as camos, com o preço."],
+      all: ["1 de 3 · Qual camo você quer?", "Toca em **Escolher camo** aqui embaixo."],
       package: ["1 de 3 · Qual pacote você quer?", "Toca em **Escolher pacote** aqui embaixo."],
       support: ["Qual é a sua dúvida?", "Escreve aqui que a equipe te responde."],
     },
@@ -27,9 +31,11 @@ const TEXT = {
     overview: { camo: "todas", package: "pacotes" },
     packages: [...MODE_ORDER.map((m) => `Pacote de Maestria ${m}`), "Divergence nas 33 armas"],
     fast: "já entregamos em menos de 2 dias",
+    groups: { base: "Gold e outras", all: "Ver todas" },
     unsure: "Não sei ainda",
     whichMode: ["Sem problema. O que você mais joga?", "Toca no modo e a gente te mostra as opções."],
     whichOne: ["Qual dessas você quer?", "Toca no nome dela."],
+    fastOnes: "Chiral e Ripple Tide: já entregamos em menos de 2 dias.",
     step2: (name, price) => `2 de 3 · ${name}${price ? `, ${price}` : ""}`,
     base: (list) => `Pra isso, sua conta precisa ter **${list}**.\n\n**Você já tem?**`,
     baseButtons: (many) => ({ yes: many ? "Sim, tenho todas" : "Sim, já tenho", no: many ? "Não tenho todas" : "Não tenho", unsure: "Não sei" }),
@@ -64,7 +70,8 @@ const TEXT = {
   en: {
     hello: (user) => `Hey ${user}! This chat is just you and our team.`,
     ask: {
-      camo: ["1 of 3 · Which camo do you want?", "Tap **Choose a camo** below."],
+      camo: ["1 of 3 · What do you play?", "Tap a mode to see its camos and prices."],
+      all: ["1 of 3 · Which camo do you want?", "Tap **Choose a camo** below."],
       package: ["1 of 3 · Which bundle do you want?", "Tap **Choose a bundle** below."],
       support: ["What's your question?", "Type it here and the team will answer you."],
     },
@@ -73,9 +80,11 @@ const TEXT = {
     overview: { camo: "todas", package: "bundles" },
     packages: [...MODE_ORDER.map((m) => `${m} Mastery Bundle`), "Divergence on all 33 weapons"],
     fast: "we've done it in under 2 days",
+    groups: { base: "Gold and others", all: "See all" },
     unsure: "Not sure yet",
     whichMode: ["No worries. What do you play most?", "Tap a mode and we'll show you the options."],
     whichOne: ["Which one do you want?", "Tap its name."],
+    fastOnes: "Chiral and Ripple Tide: we've done them in under 2 days.",
     step2: (name, price) => `2 of 3 · ${name}${price ? `, ${price}` : ""}`,
     base: (list) => `For this one, your account needs **${list}**.\n\n**Do you have that already?**`,
     baseButtons: (many) => ({ yes: many ? "Yes, all of them" : "Yes, I have it", no: many ? "Not all of them" : "No, I don't", unsure: "Not sure" }),
@@ -136,10 +145,17 @@ function menuRow({ type, lang, emojis }) {
     })));
 }
 
-// Passo 1: escolher.
+const firstStep = (lang, key, photoName, row) => {
+  const text = TEXT[lang], [title, how] = text.ask[key];
+  return withPhoto(photoName, box(title, [saleOn() && text.sale, how].filter(Boolean).join("\n")).setFooter({ text: text.footer }), row);
+};
+
+// Passo 1: camo solta comeca pelo modo de jogo; pacote sao poucos e vai direto na lista.
 export function chooseMessage({ type, lang, emojis = {} }) {
   const text = TEXT[lang];
-  return withPhoto(text.overview[type], box(text.ask[type][0], [saleOn() && text.sale, text.ask[type][1]].filter(Boolean).join("\n")).setFooter({ text: text.footer }), menuRow({ type, lang, emojis }));
+  if (type === "package") return firstStep(lang, type, text.overview.package, menuRow({ type, lang, emojis }));
+  const groups = [...MODE_ORDER.map((m) => [m, m, ButtonStyle.Primary]), ["base", text.groups.base, ButtonStyle.Primary], ["all", text.groups.all]];
+  return firstStep(lang, "camo", text.overview.camo, buttons(...groups.map(([key, label, style]) => [`ticketmode:${lang}:${key}:camo`, label, style])));
 }
 
 export function ticketMessage({ type, userId, lang, emojis }) {
@@ -168,13 +184,15 @@ export function pickReply({ lang, name, type }) {
   return ask(isArsenal(name) ? text.arsenal : text.base(joined(lang, basesFor(name))), ...Object.entries(options).map(([key, label]) => answer(key, label)));
 }
 
-// Quem nao sabe o que quer: ve as do modo que joga e toca numa.
-export function modeReply({ lang, mode, type }) {
+// Escolheu o modo: ve so as camos dele e toca numa.
+export function modeReply({ lang, mode, type, emojis = {} }) {
   const text = TEXT[lang];
   if (type === "package") return pickReply({ lang, name: text.packages[MODE_ORDER.indexOf(mode)], type });
+  if (mode === "all") return firstStep(lang, "all", text.overview.camo, menuRow({ type, lang, emojis }));
+  const [title, how] = text.whichOne, names = groupCamos(mode);
   return {
-    embeds: [box(...text.whichOne)], files: MODES[mode].map(photo),
-    components: [buttons(...MODES[mode].map((name) => [`ticketsee:${lang}:${name}`, `${name}, ${priceText(name, lang)}`, ButtonStyle.Primary]))],
+    embeds: [box(title, [mode === "DMZ" && text.fastOnes, how].filter(Boolean).join("\n"))], files: names.map(photo),
+    components: [buttons(...names.map((name) => [`ticketsee:${lang}:${name}`, [name, priceText(name, lang)].filter(Boolean).join(", "), ButtonStyle.Primary]))],
   };
 }
 

@@ -44,7 +44,7 @@ test("clique duplo abre um ticket so, no idioma do canal", async () => {
   await s.settle();
   assert.equal(s.tickets().length, 1);
   assert.equal(s.tickets()[0].topic, "user:1 type:camo");
-  assert.match(s.sent[0].embeds.at(-1).data.title, /Which camo/);
+  assert.match(s.sent[0].embeds.at(-1).data.title, /What do you play/);
   s.click("🇧🇷・ticket");
   await s.settle();
   assert.equal(s.tickets().length, 1);
@@ -59,7 +59,7 @@ test("se o Discord falhar, a pessoa consegue tentar de novo", async () => {
   s.click("🇧🇷・ticket");
   await s.settle();
   assert.equal(s.tickets().length, 1);
-  assert.match(s.sent[0].embeds.at(-1).data.title, /Qual camo/);
+  assert.match(s.sent[0].embeds.at(-1).data.title, /O que você joga/);
 });
 
 test("formulario: quem quer camo ganha ticket, quem so ve preco e a equipe nao", async () => {
@@ -90,7 +90,7 @@ test("formulario: quem quer camo ganha ticket, quem so ve preco e a equipe nao",
   assert.equal(pt.tickets()[0].topic, "user:1 type:package auto");
   assert.match(pt.sent[0].embeds.at(-1).data.title, /Qual pacote/);
   assert.match(pt.sent[0].content, /^E aí, <@1>/);
-  assert.match(en.sent[0].embeds.at(-1).data.title, /Which camo/);
+  assert.match(en.sent[0].embeds.at(-1).data.title, /What do you play/);
   assert.equal(looking.tickets().length, 0);
   assert.equal(staff.tickets().length, 0);
   assert.equal(booster.tickets().length, 0);
@@ -175,6 +175,6 @@ test("equipe assume pelo botao dela, e o cliente nao abre esse menu", async () =
   await press("ticketclaim:m1", "Support");
   assert.equal(edits[0].embeds[0].data.fields[0].value, "<@7>");
   assert.equal(edits[0].embeds[0].data.image.url, "attachment://todas.jpg");
-  assert.match(edits[0].embeds[1].title, /Qual camo/); // a pergunta continua na tela
+  assert.match(edits[0].embeds[1].title, /O que você joga/); // a pergunta continua na tela
   assert.deepEqual(ids(updates[0].components.map((r) => r.toJSON())), [`ticketclose:${channel.id}`]);
 });
