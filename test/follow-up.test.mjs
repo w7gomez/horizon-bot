@@ -49,6 +49,9 @@ test("cliente calado e chamado uma vez no dia seguinte, no idioma dele", async (
   await s.at(21 * HOUR);
   assert.equal(s.channel.list.length, 2);
   assert.match(s.channel.list[1].content, /^Hey <@1>/);
+  const middle = setup([{ ...opening, components: [{ components: [{ customId: "ticketbase:br:yes:Chiral" }] }] }]);
+  await middle.at(20 * HOUR);
+  assert.equal(middle.channel.list.length, 2); // parou no meio do pedido
   const picked = { ...opening, components: [] };
   for (const quiet of [setup([opening, from("1")]), setup([picked]), setup([opening], { topic: "user:1 type:camo" })]) {
     const before = quiet.channel.list.length;

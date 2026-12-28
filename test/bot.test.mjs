@@ -5,7 +5,7 @@ import { fetchAll, saveTicket, transcriptText } from "../src/transcript.js";
 import { parseTicket } from "../src/analytics.js";
 
 test("ticket abre no idioma do canal e nunca promete acesso sem senha", () => {
-  const text = (type, lang) => JSON.stringify(ticketMessage({ type, userId: "1", channelId: "2", lang }).embeds[0].toJSON());
+  const text = (type, lang) => JSON.stringify(ticketMessage({ type, userId: "1", channelId: "2", lang }).embeds.map((e) => e.toJSON()));
   assert.match(text("camo", "br"), /Qual camo/);
   assert.match(text("package", "en"), /Which bundle/);
   assert.match(text("support", "en"), /your question/);

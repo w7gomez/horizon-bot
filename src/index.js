@@ -9,7 +9,7 @@ import {
   Client, GatewayIntentBits, EmbedBuilder,
   ChannelType, PermissionFlagsBits, Events,
 } from "discord.js";
-import { ticketMessage, teamMenu, closeMenu, reviewInvite, PANEL_IMAGE, pickReply, modeReply, baseReply, componentsWithout, CLOSE_REASONS } from "./ticket-ui.js";
+import { ticketMessage, teamMenu, closeMenu, reviewInvite, chooseMessage, pickReply, modeReply, baseReply, orderReply, componentsWithout, CLOSE_REASONS, STEPS } from "./ticket-ui.js";
 import { saveTicket } from "./transcript.js";
 import { parseTicket, startAnalytics } from "./analytics.js";
 import { startFollowUp } from "./follow-up.js";
@@ -182,33 +182,39 @@ client.on(Events.InteractionCreate, async (interaction) => {
       const messageId = customId.split(":")[1];
       const message = messageId ? await interaction.channel.messages.fetch(messageId) : interaction.message;
       const embed = EmbedBuilder.from(message.embeds[0]);
-      if (embed.data.image) embed.setImage(PANEL_IMAGE); // com o link do CDN, a foto apareceria duas vezes
+      if (embed.data.image) embed.setImage(`attachment://${embed.data.image.url.split("?")[0].split("/").pop()}`); // com o link do CDN, a foto apareceria duas vezes
       if (!message.embeds[0].fields?.length) embed.addFields({ name: "Quem está te atendendo • Handled by", value: `<@${interaction.user.id}>` });
       if (!messageId) {
-        await interaction.update({ embeds: [embed], components: componentsWithout(message, "ticketclaim") });
+        await interaction.update({ embeds: [embed, ...message.embeds.slice(1)], components: componentsWithout(message, "ticketclaim") });
         return;
       }
-      await message.edit({ embeds: [embed] });
+      await message.edit({ embeds: [embed, ...message.embeds.slice(1)] });
       await interaction.update({ components: [teamMenu(messageId, interaction.channel.id, true)] });
       return;
     }
 
-    // ===== Cliente responde: camo, modo ou base =====
-    const step = ["ticketpick:", "ticketsee:", "ticketmode:", "ticketbase:"].find((p) => customId.startsWith(p));
+    // ===== Pedido do cliente, passo a passo =====
+    const step = STEPS.find((p) => customId.startsWith(p));
     if (step) {
-      if (parseTicket(interaction.channel.topic)?.userId !== interaction.user.id) {
+      const ticket = parseTicket(interaction.channel.topic);
+      if (ticket?.userId !== interaction.user.id) {
         await interaction.reply({ content: "Só o cliente escolhe aqui • Only the customer can pick here", flags: MessageFlags.Ephemeral });
         return;
       }
       const [, lang, choice, name] = customId.split(":");
-      const proofsUrl = findChannel(guild, "📸・proofs")?.url;
+      const type = ticket.type === "package" ? "package" : "camo";
       const reply = {
-        "ticketpick:": () => pickReply({ lang, name: interaction.values[0], proofsUrl }),
-        "ticketsee:": () => pickReply({ lang, name: choice, proofsUrl }),
-        "ticketmode:": () => modeReply({ lang, mode: choice }),
-        "ticketbase:": () => baseReply({ lang, answer: choice, name, roleNames: interaction.member.roles.cache.map((r) => r.name) }),
+        "ticketpick:": () => pickReply({ lang, type, name: interaction.values[0] }),
+        "ticketsee:": () => pickReply({ lang, type, name: choice }),
+        "ticketmode:": () => modeReply({ lang, type, mode: choice }),
+        "ticketbase:": () => baseReply({ lang, answer: choice, name }),
+        "ticketagain:": () => chooseMessage({ lang, type, emojis: camoEmojis }),
+        "ticketorder:": () => orderReply({
+          lang, answer: choice, name, roleNames: interaction.member.roles.cache.map((r) => r.name),
+          teamIds: guild.roles.cache.filter((r) => TICKET_PING_ROLE_NAMES.includes(r.name)).map((r) => r.id),
+        }),
       }[step]();
-      await interaction.update({ components: componentsWithout(interaction.message, step) });
+      await interaction.update({ components: componentsWithout(interaction.message, ...STEPS) });
       await interaction.followUp(reply);
       return;
     }
