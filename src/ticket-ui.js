@@ -42,7 +42,7 @@ const TEXT = {
     onRequestButton: "Sim, quero o valor",
     step3: "3 de 3 · Confere seu pedido",
     from: (price) => `a partir de ${price}`, upTo: (price) => `até ${price}`, byTeam: "a equipe te passa aqui",
-    value: "Valor",
+    value: "Valor", platform: "Plataforma",
     includes: (list) => `Já inclui fazer ${list}. Se você já tem uma parte, fica menos.`,
     teamChecks: "A equipe olha o que falta na sua conta e te passa o valor certo.",
     confirm: "**Está certo? Toca em Fazer pedido.** Você só paga depois de combinar com a equipe.",
@@ -84,7 +84,7 @@ const TEXT = {
     onRequestButton: "Yes, get me a price",
     step3: "3 of 3 · Check your order",
     from: (price) => `from ${price}`, upTo: (price) => `up to ${price}`, byTeam: "the team will tell you here",
-    value: "Price",
+    value: "Price", platform: "Platform",
     includes: (list) => `This includes doing ${list}. If you already have some of it, you pay less.`,
     teamChecks: "The team will check what's missing on your account and give you the exact price.",
     confirm: "**All good? Tap Place order.** You only pay after talking to the team.",
@@ -201,7 +201,7 @@ export function orderReply({ lang, answer, name, roleNames, teamIds }) {
   const platform = Object.keys(text.access).find((role) => roleNames.includes(role));
   return {
     content: teamIds.map((id) => `<@&${id}>`).join(" "), allowedMentions: { roles: teamIds },
-    embeds: [box(text.done, `**${name}**\n${text.value}: **${value}**\n\n${text.next}\n\n${platform ? text.access[platform] : text.whichPlatform}`)],
+    embeds: [box(text.done, `**${name}**\n${text.value}: **${value}**${platform ? `\n${text.platform}: **${platform.split("・")[1]}**` : ""}\n\n${text.next}\n\n${platform ? text.access[platform] : text.whichPlatform}`)],
   };
 }
 

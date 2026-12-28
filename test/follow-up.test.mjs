@@ -4,11 +4,11 @@ import { Collection } from "discord.js";
 import { checkTicket } from "../src/follow-up.js";
 
 const MIN = 6e4, HOUR = 60 * MIN;
-const opening = { author: { bot: true, id: "99" }, content: "E aí", embeds: [{}], components: [{ components: [{ customId: "ticketpick:br" }] }] };
-const from = (id) => ({ author: { bot: false, id }, content: "", embeds: [], components: [] });
+const opening = { author: { bot: true, id: "99" }, createdTimestamp: 0, content: "E aí <@&5>", embeds: [{}], components: [{ components: [{ customId: "ticketpick:br" }] }] };
+const from = (id, createdTimestamp = 0) => ({ author: { bot: false, id }, createdTimestamp, content: "", embeds: [], components: [] });
 const box = (list) => ({
   list, messages: { fetch: async () => new Collection(list.map((m, i) => [String(i), m])) },
-  send: async (m) => list.push({ author: { bot: true, id: "99" }, embeds: [], components: [], ...m }),
+  send: async (m) => list.push({ author: { bot: true, id: "99" }, createdTimestamp: 0, embeds: [], components: [], ...m }),
 });
 
 function setup(messages, { topic = "user:1 type:camo auto", roles = [], here = true } = {}) {
@@ -41,6 +41,23 @@ test("sem aviso se a equipe respondeu, assumiu, o cliente saiu ou o ticket e ant
   await old.at(90 * MIN);
   await old.at(30 * HOUR);
   assert.equal(old.staff.length + old.channel.list.length, 1);
+});
+
+test("quem a gente chamou so vira aviso quando responde e fica esperando", async () => {
+  const invite = { ...opening, content: "voce pediu uma camo" };
+  const quiet = setup([invite]);
+  await quiet.at(12 * MIN);
+  assert.equal(quiet.staff.length, 0);
+  await quiet.at(20 * HOUR);
+  assert.equal(quiet.channel.list.length, 2); // no dia seguinte ainda e chamado
+  const late = setup([invite, from("1", 5 * HOUR)]);
+  await late.at(5 * HOUR + 5 * MIN);
+  assert.equal(late.staff.length, 0);
+  await late.at(5 * HOUR + 10 * MIN);
+  assert.equal(late.staff.length, 1);
+  const order = setup([invite, { ...opening, createdTimestamp: 5 * HOUR, components: [] }]);
+  await order.at(5 * HOUR + 10 * MIN);
+  assert.equal(order.staff.length, 1); // pedido feito e ninguem respondeu
 });
 
 test("cliente calado e chamado uma vez no dia seguinte, no idioma dele", async () => {

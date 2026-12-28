@@ -16,21 +16,25 @@ export async function checkTicket(channel, { staffChannel, teamIds, now = Date.n
   const ticket = parseTicket(channel.topic);
   if (!ticket) return;
   const age = now - channel.createdTimestamp;
-  const alert = within(ALERT, age), nudge = within(NUDGE, age) && channel.topic.endsWith(" auto");
+  const nudge = within(NUDGE, age) && channel.topic.endsWith(" auto");
   const member = channel.guild.members.cache.get(ticket.userId);
-  if (!member || !(alert || nudge)) return; // quem ja saiu do servidor nao espera resposta
+  if (!member) return; // quem ja saiu do servidor nao espera resposta
 
   const messages = [...(await channel.messages.fetch({ limit: 100 })).values()];
   const people = messages.filter((m) => !m.author.bot);
   const claimed = messages.some((m) => m.author.bot && m.embeds[0]?.fields?.length);
   if (claimed || people.some((m) => m.author.id !== ticket.userId)) return; // a equipe ja esta cuidando
 
-  if (alert) {
+  // Espera desde a ultima vez que ele escreveu ou que o bot marcou a equipe (ticket aberto, pedido feito).
+  // Ticket que a gente abriu para chamar alguem nao marca a equipe: ninguem esta esperando ate ele responder.
+  const waiting = Math.max(...messages.filter((m) => !m.author.bot || m.content.includes("<@&")).map((m) => m.createdTimestamp));
+  if (within(ALERT, now - waiting)) {
     const warned = (await staffChannel.messages.fetch({ limit: 100 })).some((m) => m.author.bot && m.content.includes(`<#${channel.id}>`));
     if (!warned) await staffChannel.send({ content: `${teamIds.map((id) => `<@&${id}>`).join(" ")} ninguém respondeu <#${channel.id}> ainda, e o cliente está esperando.`, allowedMentions: { roles: teamIds } });
     return;
   }
   // So chama quem parou no meio: pedido feito nao tem mais botao de passo.
+  if (!nudge) return;
   const ordered = !messages.some((m) => m.components.some((r) => r.components.some((c) => STEPS.some((p) => c.customId?.startsWith(p)))));
   const text = nudgeText(member.roles.cache.some((r) => r.name === "🇺🇸・English") ? "en" : "br", ticket.userId);
   if (people.length || ordered || messages.some((m) => m.content === text)) return;

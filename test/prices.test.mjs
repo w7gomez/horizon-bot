@@ -77,7 +77,7 @@ test("quem pede pacote so ve pacote, ate quando nao sabe qual", () => {
 
 test("pedido feito chama a equipe e so fala da plataforma da pessoa", () => {
   const order = (...roleNames) => orderReply({ lang: "br", answer: "yes", name: "Chiral", roleNames, teamIds: ["5"] });
-  assert.match(said(order("🎮・PlayStation")), /<@&5>[\s\S]*Pedido feito![\s\S]*R\$ 449[\s\S]*print[\s\S]*QR Code/);
+  assert.match(said(order("🎮・PlayStation")), /<@&5>[\s\S]*Pedido feito![\s\S]*R\$ 449\*\*\nPlataforma: \*\*PlayStation\*\*[\s\S]*print[\s\S]*QR Code/);
   assert.doesNotMatch(said(order("🟢・Xbox")), /senha|QR/);
   assert.match(said(order()), /PlayStation, PC ou Xbox\?/);
   assert.equal(order().embeds[0].data.fields, undefined); // fields quer dizer "equipe assumiu"
