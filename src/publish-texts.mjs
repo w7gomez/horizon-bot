@@ -305,13 +305,17 @@ if (old.length) throw new Error(`o cliente ainda leria "ticket" em: ${old.join("
 // Numa simulacao, diz o que mudaria de fato em relacao ao que esta no ar.
 const words = (embeds) => JSON.stringify(embeds.map(clean).map((x) => [x.title, x.description, (x.fields || []).map((f) => [f.name, f.value]), x.footer?.text]));
 const labels = (rows = []) => rows.flatMap((r) => r.components.map((c) => c.label)).join();
-if (DRY) ready.forEach((e, i) => { if (words(e.body.embeds) !== words(live[i].embeds) || (e.components && labels(e.components) !== labels(live[i].components))) console.log("[muda]", e.label); });
+const changed = ready.filter((e, i) => words(e.body.embeds) !== words(live[i].embeds) || (e.components && labels(e.components) !== labels(live[i].components)));
+if (DRY) for (const e of changed) console.log("[muda]", e.label);
+// --changed: publica so o que mudou de texto (troca so de imagem nao conta).
+const CHANGED = process.argv.includes("--changed");
+const sending = CHANGED ? changed : ready;
 if (process.argv.includes("--show")) for (const e of ready) console.log(`\n### ${e.label}\n${e.body.embeds.map((x) => [x.title, x.description, ...(x.fields || []).map((f) => `[${f.name}] ${f.value}`), x.footer?.text].filter(Boolean).join("\n")).join("\n~~\n")}`);
-const results = await Promise.allSettled(ready.map(async (e) => {
+const results = await Promise.allSettled(sending.map(async (e) => {
   if (!DRY) await rest.patch(Routes.channelMessage(channelId(e.channel), e.message), { body: e.body, files: e.files });
   console.log(DRY ? "[dry]" : "[ok] ", e.label);
 }));
 const DESCRIPTION = "Camos de MW4, Warzone e DMZ feitas na mão por ex-pros. Camos by ex-pro players. PlayStation, PC, Xbox.";
-if (!DRY && !ONLY) await rest.patch(Routes.guild(G), { body: { description: DESCRIPTION } });
-const failed = results.flatMap((r, i) => (r.status === "rejected" ? [`${ready[i].label}: ${r.reason.message}`] : []));
+if (!DRY && !ONLY && !CHANGED) await rest.patch(Routes.guild(G), { body: { description: DESCRIPTION } });
+const failed = results.flatMap((r, i) => (r.status === "rejected" ? [`${sending[i].label}: ${r.reason.message}`] : []));
 if (failed.length) { console.error("FALHOU:\n" + failed.join("\n")); process.exit(1); }
