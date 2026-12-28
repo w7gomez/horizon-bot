@@ -68,7 +68,7 @@ for (const [mode, camos] of Object.entries(CAMOS)) {
 const base = (name, id, cover, ptPrice, enPrice, ptNote, enNote, time = ["com entrega rápida", "with fast delivery"]) => edit(name, id, id, post(name, cover,
   `**${ptPrice}**\n${ptNote}\nNo PlayStation, PC e Xbox\nJogado na mão, na sua conta, ${time[0]}`,
   `**${enPrice}**\n${enNote}\nOn PlayStation, PC and Xbox\nPlayed by hand, on your account, ${time[1]}`));
-const QUOTED = ["com prazo confirmado no ticket", "with the delivery time confirmed in your ticket"];
+const QUOTED = ["com prazo confirmado antes de você pagar", "with the delivery time confirmed before you pay"];
 base("Gold", "1583519638611034205", "gold", "R$ 45 por arma", "US$ 9 per weapon", "É a base pra Platinum", "This is the base for Platinum");
 base("Platinum", "1583519641630679041", "platinum", "R$ 20 por arma", "US$ 4 per weapon", "Exige Gold em todas as armas da classe", "Requires Gold on every weapon in the class");
 base("Harmonic Break", "1583519644927529012", "harmonic-break", "R$ 15 por arma", "US$ 3 per weapon", "Exige Platinum no arsenal todo", "Requires Platinum on the whole arsenal");
@@ -107,15 +107,15 @@ prices(EN, ["1586477482339598461", "1586477483975508109", "1586477485573284034",
 const embed = (title, description) => ({ title, color: COLOR, description });
 edit("como-funciona", BR.how, "1583519462571638939", {
   image: "banner-horizon.png", embedImage: 0,
-  embeds: [embed("Como funciona", `Quem joga é a equipe do Axadasz e do Gomez, ex-pros de Warzone.
+  embeds: [embed("Como funciona", `Quem joga é a equipe da Horizon, formada por ex-pros de Warzone como Axadasz, Gomez e VaghettiWZ.
 
-**1. Escolha a camo.** Os preços estão em <#${BR.prices}>.
-**2. Abra um ticket.** Diga plataforma, armas e progresso atual. O orçamento é grátis.
-**3. Pague dentro do ticket.** PIX, PayPal ou cartão.
+**1. Peça sua camo.** Entre em <#${BR.ticket}>, toque no botão e escolha a camo. O preço aparece na hora.
+**2. Mande um print.** Abre um chat só seu com a equipe. Mostre o que já fez, porque isso sai do preço.
+**3. Pague nesse chat.** PIX, PayPal ou cartão. Pedir não obriga a comprar.
 **4. Libere o acesso.**
 • PlayStation: mandamos um QR Code do nosso console e você escaneia com o celular. Sem senha.
 • PC na Steam: também por QR Code, escaneado com o app da Steam. Sem senha.
-• Battle.net e Xbox: combinamos o acesso no ticket.
+• Battle.net e Xbox: combinamos o acesso no seu chat.
 **5. A gente joga.** Na entrega você recebe prints ou vídeo.
 
 Jogado na mão, na sua conta. Entrega rápida: Chiral e Ripple Tide já saíram em menos de 2 dias.`)],
@@ -123,15 +123,15 @@ Jogado na mão, na sua conta. Entrega rápida: Chiral e Ripple Tide já saíram 
 });
 edit("how-it-works", EN.how, "1586477478652809331", {
   image: "banner-horizon.png", embedImage: 0,
-  embeds: [embed("How it works", `Your games are played by Axadasz and Gomez's team, ex-pro Warzone players.
+  embeds: [embed("How it works", `Your games are played by the Horizon team, made up of ex-pro Warzone players like Axadasz, Gomez and VaghettiWZ.
 
-**1. Pick your camo.** Prices are in <#${EN.prices}>.
-**2. Open a ticket.** Tell us your platform, weapons and current progress. The quote is free.
-**3. Pay inside the ticket.** PayPal or card.
+**1. Order your camo.** Go to <#${EN.ticket}>, tap the button and pick your camo. You see the price right away.
+**2. Send a screenshot.** A private chat with our team opens. Show us what you've done, because it comes off the price.
+**3. Pay in that chat.** PayPal or card. Asking doesn't commit you to buy.
 **4. Give us access.**
 • PlayStation: we send a QR Code from our console and you scan it with your phone. No password.
 • PC on Steam: also by QR Code, scanned with the Steam app. No password.
-• Battle.net and Xbox: we agree on access in your ticket.
+• Battle.net and Xbox: we agree on access in your chat.
 **5. We play.** At delivery you get screenshots or video.
 
 Played by hand, on your account. Fast delivery: we've finished Chiral and Ripple Tide in under 2 days each.`)],
@@ -206,9 +206,14 @@ patchLive("regras", BR.rules, "1583519476668694529", (embeds) => {
   const pt = find(embeds, /^Regras/);
   return [
     { ...pt, description: swap(pt.description, [
-      ["Antes de tudo, cuidado com golpes. A Horizon nunca pede senha nem código SMS no privado. No PlayStation, o login é por QR Code, sem senha. No PC e no Xbox, o acesso é combinado só dentro do ticket. Se alguém te chamar no privado pedindo isso, é golpe. Avisa a equipe no ticket.",
-        "Antes de tudo, cuidado com golpes. A Horizon nunca pede senha nem código SMS no privado. No PlayStation e na Steam, o login é por QR Code, sem senha. Na Battle.net e no Xbox, o acesso é combinado só dentro do ticket. Se alguém te chamar no privado pedindo isso, é golpe. Avisa a equipe no ticket."],
-      ["por PIX ou cartão (fora do Brasil: PayPal ou cartão via Stripe)", "por PIX, PayPal ou cartão"],
+      ["o acesso é combinado só dentro do ticket. Se alguém te chamar no privado pedindo isso, é golpe. Avisa a equipe no ticket.",
+        `o acesso é combinado só no chat que abre em <#${BR.ticket}>. Se alguém te chamar no privado pedindo isso, é golpe. Avisa a equipe no seu chat.`],
+      ["A gente só faz o que foi fechado no ticket.", "A gente só faz o que foi combinado com você."],
+      ["Pagamento só dentro do ticket, por PIX, PayPal ou cartão. Pagou pra alguém fora do ticket,", "Pagamento só dentro desse chat, por PIX, PayPal ou cartão. Pagou pra alguém fora dele,"],
+      ["Preço e prazo ficam fechados no orçamento do ticket.", "Preço e prazo ficam combinados no chat antes de você pagar."],
+      ["Precisou entrar, avisa no ticket antes.", "Precisou entrar, avisa no chat antes."],
+      ["No final mandamos prints ou vídeo no ticket.", "No final mandamos prints ou vídeo no chat."],
+      ["Ticket fechado é serviço finalizado. Dúvida depois, abre um novo no botão Support.", `Chat fechado é serviço finalizado. Dúvida depois, toca em Tenho uma dúvida em <#${BR.ticket}>.`],
     ], "rules pt") },
   ];
 }, "banner-horizon.png");
@@ -216,45 +221,54 @@ patchLive("rules", EN.rules, "1586477494817661040", (embeds) => {
   const en = find(embeds, /^Rules/);
   return [
     { ...en, description: swap(en.description, [
-      ["Watch out for scams. Horizon never asks for a password or SMS code in DMs. On PlayStation, login is by QR Code, no password. On PC and Xbox, access is agreed only inside the ticket. If someone DMs you asking for it, it is a scam. Tell staff in your ticket.",
-        "Watch out for scams. Horizon never asks for a password or SMS code in DMs. On PlayStation and Steam, login is by QR Code, no password. On Battle.net and Xbox, access is agreed only inside the ticket. If someone DMs you asking for it, it is a scam. Tell staff in your ticket."],
-      ["by PayPal or card (Stripe); Brazil: PIX or card.", "by PayPal or card. In Brazil, also PIX."],
+      ["access is agreed only inside the ticket. If someone DMs you asking for it, it is a scam. Tell staff in your ticket.",
+        `access is agreed only in the chat that opens in <#${EN.ticket}>. If someone DMs you asking for it, it is a scam. Tell staff in your chat.`],
+      ["We only do what was locked in the ticket.", "We only do what we agreed with you."],
+      ["Payment only inside the ticket, by PayPal or card. In Brazil, also PIX. Paid someone outside the ticket,", "Payment only inside that chat, by PayPal or card. In Brazil, also PIX. Paid someone outside it,"],
+      ["Price and deadline are locked in the ticket quote.", "Price and deadline are agreed in the chat before you pay."],
+      ["Need to log in, tell us in the ticket first.", "Need to log in, tell us in the chat first."],
+      ["At delivery we send screenshots or video in the ticket.", "At delivery we send screenshots or video in the chat."],
+      ["A closed ticket means the service is done. Questions later, open a new one under Support.", `A closed chat means the service is done. Questions later, tap I have a question in <#${EN.ticket}>.`],
     ], "rules en") },
   ];
 }, "banner-horizon.png");
 
-const faq = (label, channel, message, title, answers) => patchLive(label, channel, message, ([live]) => {
+const faq = (label, channel, message, title, footer, answers) => patchLive(label, channel, message, ([live]) => {
   const e = channel === "FAQ_EN" ? toEN(live) : live;
   for (const q of Object.keys(answers)) if (!e.fields.some((f) => f.name === q)) throw new Error(`${label}: pergunta nao achada: ${q}`);
-  return [{ ...e, title, fields: e.fields.map((f) => ({ ...f, value: answers[f.name] ?? f.value })) }];
+  return [{ ...e, title, footer: { text: footer }, fields: e.fields.map((f) => ({ ...f, value: answers[f.name] ?? f.value })) }];
 }, "banner-horizon.png");
-faq("faq br", "FAQ_BR", "1583519480800350380", "Perguntas frequentes", {
+faq("faq br", "FAQ_BR", "1583519480800350380", "Perguntas frequentes", "Horizon • Dúvida que não está aqui? Toca em Tenho uma dúvida no canal peça-sua-camo.", {
+  "Como funciona o pedido?": `Entra em <#${BR.ticket}>, toca no botão e escolhe a camo. Abre um chat só seu com a equipe, e o preço aparece na hora. Você paga nesse chat e a gente começa. No final mandamos prints ou vídeo do resultado.`,
   "Quem está por trás da Horizon?": `Ex-pros de Warzone. Os founders **Axadasz** (${AX}), mais de 10× Top 250, EWC 2026 e final mundial da WSOW 2025, e **Gomez** (${GZ}), 3× Top 250. E o player **VaghettiWZ** (${VG}), 1× Top 250.`,
-  "Preciso passar minha senha?": "No PlayStation e na Steam, não. A gente manda o QR Code no ticket e você escaneia com o celular. Na Battle.net e no Xbox, o acesso é combinado dentro do ticket. Nunca pedimos senha nem código SMS no privado.",
-  "Quanto tempo demora?": "Entrega rápida: Chiral e Ripple Tide já saíram em menos de 2 dias. Depende da camo e do seu progresso, por isso confirmamos no ticket.",
-  "Quanto custa e como pago?": "O valor depende da camo e do progresso atual. Pagamento por PIX, PayPal ou cartão, sempre dentro do ticket.",
+  "Preciso passar minha senha?": "No PlayStation e na Steam, não. A gente manda o QR Code no seu chat e você escaneia com o celular. Na Battle.net e no Xbox, o acesso é combinado dentro do chat. Nunca pedimos senha nem código SMS no privado.",
+  "Quanto tempo demora?": "Entrega rápida: Chiral e Ripple Tide já saíram em menos de 2 dias. Depende da camo e do seu progresso, por isso confirmamos o prazo antes de você pagar.",
+  "Posso jogar na minha conta durante o serviço?": "Melhor evitar logar enquanto o serviço está rolando, pode atrapalhar o progresso. Se precisar entrar, avisa no chat antes.",
+  "É manual mesmo?": "É. A gente joga na sua conta com o jogo rodando normal, nada de programa de terceiros. Só o que foi combinado com você.",
+  "Quanto custa e como pago?": "O valor depende da camo e do progresso atual. Pagamento por PIX, PayPal ou cartão, sempre dentro do seu chat com a equipe.",
 });
-faq("faq en", "FAQ_EN", "1583532330587525302", "Frequently asked questions", {
+faq("faq en", "FAQ_EN", "1583532330587525302", "Frequently asked questions", "Horizon • Question not covered here? Tap I have a question in the order-your-camo channel.", {
+  "How does ordering work?": `Go to <#${EN.ticket}>, tap the button and pick your camo. A private chat with our team opens, and you see the price right away. You pay in that chat and we start. At delivery you get screenshots or video of the result.`,
   "Who is behind Horizon?": `Ex-pro Warzone players. Founders **Axadasz** (${AX}), Top 250 more than 10 times, EWC 2026 and WSOW 2025 Global Finals, and **Gomez** (${GZ}), Top 250 3 times. Plus player **VaghettiWZ** (${VG}), Top 250 once.`,
-  "Do I need to share my password?": "On PlayStation and Steam, no. We send the QR Code in your ticket and you scan it with your phone. On Battle.net and Xbox, access is agreed inside the ticket. We never ask for a password or SMS code in DMs.",
-  "How long does it take?": "Fast delivery: we've finished Chiral and Ripple Tide in under 2 days each. It depends on the camo and your current progress, so we confirm it in your ticket.",
-  "How much is it and how do I pay?": "Price depends on the camo and your current progress. PayPal or card, always inside the ticket. In Brazil, also PIX.",
+  "Do I need to share my password?": "On PlayStation and Steam, no. We send the QR Code in your chat and you scan it with your phone. On Battle.net and Xbox, access is agreed inside the chat. We never ask for a password or SMS code in DMs.",
+  "How long does it take?": "Fast delivery: we've finished Chiral and Ripple Tide in under 2 days each. It depends on the camo and your current progress, so we confirm the time before you pay.",
+  "Can I play on my account during the service?": "Better not to log in while the service is running, it can mess up progress. If you need to log in, tell us in the chat first.",
+  "Is it really manual?": "Yes. We play on your account with the game running normally, no third-party software. Only what we agreed with you.",
+  "How much is it and how do I pay?": "Price depends on the camo and your current progress. PayPal or card, always inside your chat with the team. In Brazil, also PIX.",
 });
 
 patchLive("anuncio fixado", "NEWS", "1585003000693391487", (embeds) => {
   const pt = find(embeds, /^Quer a camo/), en = toEN(find(embeds, /^Want the camo/));
   return [
     { ...pt, title: "Quer a camo sem o grind?", description: swap(pt.description, [
-      ["na sua conta, pelo nosso PlayStation. Somos", "na sua conta, no PlayStation, PC e Xbox. Somos"],
-      ["você escolhe a camo, abre um ticket e a gente joga. No PlayStation, você escaneia nosso QR Code com o celular, sem senha. No PC e no Xbox, combinamos o acesso no ticket.",
-        "você escolhe a camo, abre um ticket e a gente joga. No PlayStation e na Steam, você escaneia nosso QR Code com o celular, sem senha. Na Battle.net e no Xbox, combinamos o acesso no ticket."],
-      ["Uma camo leva até 1 semana.", "Entrega rápida: Chiral e Ripple Tide já saíram em menos de 2 dias."],
+      ["você escolhe a camo, abre um ticket e a gente joga.", "você escolhe a camo, vê o preço na hora e a gente joga."],
+      ["combinamos o acesso no ticket.", "combinamos o acesso no seu chat com a equipe."],
+      [`Bora? Abre o <#${BR.ticket}> e diz qual camo você quer.`, `Bora? Escolhe a sua em <#${BR.ticket}>.`],
     ], "anuncio pt") },
     { ...en, title: "Want the camo without the grind?", description: swap(en.description, [
-      ["on your account, from our PlayStation. We're", "on your account, on PlayStation, PC and Xbox. We're"],
-      ["choose your camo, open a ticket, and we play. On PlayStation, you scan our QR Code with your phone, no password. On PC and Xbox, we agree on access in your ticket.",
-        "choose your camo, open a ticket, and we play. On PlayStation and Steam, you scan our QR Code with your phone, no password. On Battle.net and Xbox, we agree on access in your ticket."],
-      ["A single camo takes up to 1 week.", "Fast delivery: we've finished Chiral and Ripple Tide in under 2 days each."],
+      ["choose your camo, open a ticket, and we play.", "choose your camo, see the price right away, and we play."],
+      ["we agree on access in your ticket.", "we agree on access in your chat with the team."],
+      [`Ready? Open <#${EN.ticket}> and tell us which camo you want.`, `Ready? Pick yours in <#${EN.ticket}>.`],
     ], "anuncio en") },
   ];
 }, "banner-horizon.png");
@@ -285,6 +299,14 @@ const ready = chosen.map((e, i) => {
   for (const x of embeds) if ((x.description?.length ?? 0) > 4096) throw new Error(`${e.label}: texto longo demais`);
   return { ...e, body, files };
 });
+const shown = ready.map((e) => [e.label, JSON.stringify([e.body.embeds, e.components?.flatMap((r) => r.components.map((c) => c.label))])]);
+const old = shown.filter(([, text]) => /ticket/i.test(text)).map(([label]) => label);
+if (old.length) throw new Error(`o cliente ainda leria "ticket" em: ${old.join(", ")}`);
+// Numa simulacao, diz o que mudaria de fato em relacao ao que esta no ar.
+const words = (embeds) => JSON.stringify(embeds.map(clean).map((x) => [x.title, x.description, (x.fields || []).map((f) => [f.name, f.value]), x.footer?.text]));
+const labels = (rows = []) => rows.flatMap((r) => r.components.map((c) => c.label)).join();
+if (DRY) ready.forEach((e, i) => { if (words(e.body.embeds) !== words(live[i].embeds) || (e.components && labels(e.components) !== labels(live[i].components))) console.log("[muda]", e.label); });
+if (process.argv.includes("--show")) for (const e of ready) console.log(`\n### ${e.label}\n${e.body.embeds.map((x) => [x.title, x.description, ...(x.fields || []).map((f) => `[${f.name}] ${f.value}`), x.footer?.text].filter(Boolean).join("\n")).join("\n~~\n")}`);
 const results = await Promise.allSettled(ready.map(async (e) => {
   if (!DRY) await rest.patch(Routes.channelMessage(channelId(e.channel), e.message), { body: e.body, files: e.files });
   console.log(DRY ? "[dry]" : "[ok] ", e.label);
