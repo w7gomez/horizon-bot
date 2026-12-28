@@ -106,7 +106,8 @@ test("todo caminho chega no pedido, com foto que existe e texto curto", () => {
       const [step, , a, b] = id.split(":");
       if (step === "ticketorder") { check(orderReply({ lang, answer: a, name: b, roleNames: ["🎮・PlayStation"], teamIds: ["5"] }), 65); orders++; return; }
       if (step === "ticketagain" || step === "ticketteam") return;
-      const m = check(step === "ticketsee" ? pickReply({ lang, type, name: a }) : step === "ticketmode" ? modeReply({ lang, type, mode: a }) : baseReply({ lang, answer: a, name: b }));
+      const m = check(step === "ticketsee" ? pickReply({ lang, type, name: a }) : step === "ticketmode" ? modeReply({ lang, type, mode: a }) : baseReply({ lang, answer: a, name: b }), step === "ticketbase" ? 70 : 55);
+      if (step === "ticketbase") assert.match(said(m), /receber a parte que falta|get back the part that's left/);
       assert.ok(row(m).length, `sem saida: ${id}`);
       for (const c of row(m)) follow(c.custom_id);
     };
