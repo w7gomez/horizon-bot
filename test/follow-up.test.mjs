@@ -33,7 +33,7 @@ test("sem aviso se a equipe respondeu, assumiu, o cliente saiu ou o ticket e ant
   const claimed = { ...opening, embeds: [{ fields: [{ name: "Atendido por" }] }] };
   for (const s of [setup([opening, from("7")]), setup([claimed]), setup([opening], { here: false }), setup([opening], { topic: null })]) {
     await s.at(12 * MIN);
-    await s.at(21 * HOUR);
+    await s.at(25 * HOUR);
     assert.equal(s.staff.length, 0);
     assert.equal(s.channel.list.filter((m) => m.author.bot).length <= 1, true);
   }
@@ -48,7 +48,7 @@ test("quem a gente chamou so vira aviso quando responde e fica esperando", async
   const quiet = setup([invite]);
   await quiet.at(12 * MIN);
   assert.equal(quiet.staff.length, 0);
-  await quiet.at(20 * HOUR);
+  await quiet.at(24 * HOUR);
   assert.equal(quiet.channel.list.length, 2); // no dia seguinte ainda e chamado
   const late = setup([invite, from("1", 5 * HOUR)]);
   await late.at(5 * HOUR + 5 * MIN);
@@ -62,17 +62,17 @@ test("quem a gente chamou so vira aviso quando responde e fica esperando", async
 
 test("cliente calado e chamado uma vez no dia seguinte, no idioma dele", async () => {
   const s = setup([opening], { roles: ["🇺🇸・English"] });
-  await s.at(20 * HOUR);
-  await s.at(21 * HOUR);
+  await s.at(24 * HOUR);
+  await s.at(25 * HOUR);
   assert.equal(s.channel.list.length, 2);
   assert.match(s.channel.list[1].content, /^Hey <@1>/);
   const middle = setup([{ ...opening, components: [{ components: [{ customId: "ticketbase:br:yes:Chiral" }] }] }]);
-  await middle.at(20 * HOUR);
+  await middle.at(24 * HOUR);
   assert.equal(middle.channel.list.length, 2); // parou no meio do pedido
   const picked = { ...opening, components: [] };
   for (const quiet of [setup([opening, from("1")]), setup([picked]), setup([opening], { topic: "user:1 type:camo" })]) {
     const before = quiet.channel.list.length;
-    await quiet.at(20 * HOUR);
+    await quiet.at(24 * HOUR);
     assert.equal(quiet.channel.list.length, before);
   }
 });

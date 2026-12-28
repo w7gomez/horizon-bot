@@ -1,17 +1,19 @@
-import { test } from "node:test";
+import { mock, test } from "node:test";
 import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
 import { fromZeroText, priceText } from "../src/prices.js";
-import { baseReply, modeReply, orderReply, pickReply, ticketMessage } from "../src/ticket-ui.js";
+import { baseReply, modeReply, nudgeText, orderReply, pickReply, ticketMessage } from "../src/ticket-ui.js";
 
 const LAST = Date.parse("2027-01-05T23:59:59-03:00"), AFTER = LAST + 1000;
+// Os textos do ticket leem o relogio: fixa um dia dentro da promocao de Natal.
+mock.timers.enable({ apis: ["Date"], now: Date.parse("2026-12-28T12:00:00-03:00") });
 
 test("preco muda so depois do dia 05/01, no horario de Brasilia", () => {
   assert.equal(priceText("Helio", "br", AFTER), "R$ 549");
-  assert.equal(priceText("Helio", "en", LAST), "US$ 139");
+  assert.equal(priceText("Helio", "en", LAST), "US$ 118");
   assert.equal(priceText("Helio", "en", AFTER), "US$ 179");
-  assert.equal(priceText("Gold", "br", LAST), "R$ 45 por arma");
-  assert.equal(priceText("DMZ Mastery Bundle", "en", LAST), "US$ 299");
+  assert.equal(priceText("Gold", "br", LAST), "R$ 38,25 por arma");
+  assert.equal(priceText("DMZ Mastery Bundle", "en", LAST), "US$ 254");
   assert.equal(priceText("DMZ Mastery Bundle", "en", AFTER), ""); // sob consulta
 });
 
@@ -25,18 +27,18 @@ test("toda opcao da lista tem preco, menos a que a equipe responde", () => {
 });
 
 test("so o DMZ tem preco de pacote, os outros somam", () => {
-  assert.equal(priceText("Pacote de Maestria DMZ", "br", LAST), "R$ 1.299");
-  assert.equal(priceText("Pacote de Maestria Multiplayer", "br", LAST), "R$ 1.247");
-  assert.equal(priceText("Warzone Mastery Bundle", "en", LAST), "US$ 267");
+  assert.equal(priceText("Pacote de Maestria DMZ", "br", LAST), "R$ 1.104");
+  assert.equal(priceText("Pacote de Maestria Multiplayer", "br", LAST), "R$ 1.059");
+  assert.equal(priceText("Warzone Mastery Bundle", "en", LAST), "US$ 226");
   assert.equal(priceText("Warzone Mastery Bundle", "en", AFTER), "US$ 317");
 });
 
 test("total do zero soma a Divergence e as anteriores, igual ao site", () => {
-  assert.equal(fromZeroText("Chiral", "br", LAST), "R$ 1.648");
-  assert.equal(fromZeroText("Orion Reforged", "br", LAST), "R$ 2.446");
-  assert.equal(fromZeroText("Helio", "br", LAST), "R$ 2.498");
-  assert.equal(fromZeroText("Pacote de Maestria DMZ", "br", LAST), "R$ 2.498");
-  assert.equal(fromZeroText("Helio", "en", LAST), "US$ 534");
+  assert.equal(fromZeroText("Chiral", "br", LAST), "R$ 1.400");
+  assert.equal(fromZeroText("Orion Reforged", "br", LAST), "R$ 2.079");
+  assert.equal(fromZeroText("Helio", "br", LAST), "R$ 2.123");
+  assert.equal(fromZeroText("Pacote de Maestria DMZ", "br", LAST), "R$ 2.123");
+  assert.equal(fromZeroText("Helio", "en", LAST), "US$ 453");
   assert.equal(fromZeroText("Helio", "en", AFTER), ""); // trio sob consulta
   assert.equal(fromZeroText("Gold", "br", LAST), "");
 });
@@ -46,23 +48,23 @@ const row = (m) => m.components?.flatMap((r) => r.toJSON().components) ?? [];
 
 test("camo solta fecha o pedido em 3 passos, com o valor certo", () => {
   const pick = pickReply({ lang: "br", type: "camo", name: "Orion Reforged" });
-  assert.match(said(pick), /2 de 3 · Orion Reforged, R\$ 499[\s\S]*a Divergence, a Mercurial Drift e a Polyatomic Reforged[\s\S]*Você já tem\?/);
+  assert.match(said(pick), /2 de 3 · Orion Reforged, R\$ 424 \(antes R\$ 499\)[\s\S]*a Divergence, a Mercurial Drift e a Polyatomic Reforged[\s\S]*Você já tem\?/);
   assert.deepEqual(row(pick).map((c) => c.label), ["Sim, tenho todas", "Não tenho todas", "Não sei"]);
   const value = (answer, name = "Orion Reforged") => said(baseReply({ lang: "br", answer, name })).match(/Valor: \*\*(.+?)\*\*/)[1];
-  assert.equal(value("yes"), "R$ 499");
-  assert.equal(value("no"), "R$ 2.446");
-  assert.equal(value("unsure"), "a partir de R$ 499");
-  assert.equal(value("no", "Chiral"), "R$ 1.648");
-  assert.equal(value("no", "Pacote de Maestria DMZ"), "R$ 2.498");
-  assert.equal(value("5", "Gold"), "5 armas, R$ 225");
-  assert.equal(value("team", "Gold"), "R$ 45 por arma");
-  assert.equal(value("no", "Divergence nas 33 armas"), "R$ 1.199");
+  assert.equal(value("yes"), "R$ 424");
+  assert.equal(value("no"), "R$ 2.079");
+  assert.equal(value("unsure"), "a partir de R$ 424");
+  assert.equal(value("no", "Chiral"), "R$ 1.400");
+  assert.equal(value("no", "Pacote de Maestria DMZ"), "R$ 2.123");
+  assert.equal(value("5", "Gold"), "5 armas, R$ 191");
+  assert.equal(value("team", "Gold"), "R$ 38,25 por arma");
+  assert.equal(value("no", "Divergence nas 33 armas"), "R$ 1.019");
   assert.equal(value("team", "Pyroclast"), "a equipe te passa aqui");
 });
 
 test("o pacote do DMZ so e oferecido para quem escolhe a Chiral", () => {
   const offers = (name) => row(baseReply({ lang: "br", answer: "yes", name })).filter((c) => c.custom_id.startsWith("ticketsee:")).map((c) => c.label);
-  assert.deepEqual(offers("Chiral"), ["Ver as 3 do DMZ por R$ 1.299"]);
+  assert.deepEqual(offers("Chiral"), ["Ver as 3 do DMZ por R$ 1.104"]);
   for (const name of ["Ripple Tide", "Helio", "Orion Reforged", "Pacote de Maestria DMZ"]) assert.deepEqual(offers(name), []);
 });
 
@@ -71,13 +73,13 @@ test("quem pede pacote so ve pacote, ate quando nao sabe qual", () => {
   assert.equal(m.files[0].name, "pacotes.jpg");
   assert.deepEqual(row(m)[0].options.map((o) => o.value), ["Pacote de Maestria DMZ", "Pacote de Maestria Multiplayer", "Pacote de Maestria Warzone", "Divergence nas 33 armas", "Não sei ainda"]);
   assert.deepEqual(pickReply({ lang: "br", type: "package", name: "Pacote de Maestria DMZ" }).files.map((f) => f.name), ["pacote-de-maestria-dmz.jpg"]);
-  assert.match(said(modeReply({ lang: "br", type: "package", mode: "Warzone" })), /Pacote de Maestria Warzone, R\$ 1\.197/);
-  assert.deepEqual(row(modeReply({ lang: "br", type: "camo", mode: "DMZ" })).map((c) => c.label), ["Chiral, R$ 449", "Ripple Tide, R$ 499", "Helio, R$ 549"]);
+  assert.match(said(modeReply({ lang: "br", type: "package", mode: "Warzone" })), /Pacote de Maestria Warzone, R\$ 1\.017 \(antes R\$ 1\.197\)/);
+  assert.deepEqual(row(modeReply({ lang: "br", type: "camo", mode: "DMZ" })).map((c) => c.label), ["Chiral, R$ 381", "Ripple Tide, R$ 424", "Helio, R$ 466"]);
 });
 
 test("pedido feito chama a equipe e so fala da plataforma da pessoa", () => {
   const order = (...roleNames) => orderReply({ lang: "br", answer: "yes", name: "Chiral", roleNames, teamIds: ["5"] });
-  assert.match(said(order("🎮・PlayStation")), /<@&5>[\s\S]*Pedido feito![\s\S]*R\$ 449\*\*\nPlataforma: \*\*PlayStation\*\*[\s\S]*print[\s\S]*QR Code/);
+  assert.match(said(order("🎮・PlayStation")), /<@&5>[\s\S]*Pedido feito![\s\S]*R\$ 381\*\*\nPlataforma: \*\*PlayStation\*\*[\s\S]*print[\s\S]*QR Code/);
   assert.doesNotMatch(said(order("🟢・Xbox")), /senha|QR/);
   assert.match(said(order()), /PlayStation, PC ou Xbox\?/);
   assert.equal(order().embeds[0].data.fields, undefined); // fields quer dizer "equipe assumiu"
@@ -120,4 +122,19 @@ test("miniatura entra no menu quando existe", () => {
   assert.equal(options[0].value, "Chiral");
   assert.equal(options[0].emoji.id, "55");
   assert.equal(options[1].emoji, undefined);
+});
+
+test("15% de Natal some sozinho depois do dia 05/01", () => {
+  const texts = () => ["br", "en"].flatMap((lang) => [
+    said(ticketMessage({ type: "camo", userId: "1", lang })), JSON.stringify(row(ticketMessage({ type: "camo", userId: "1", lang }))),
+    said(pickReply({ lang, type: "camo", name: "Chiral" })), said(baseReply({ lang, answer: "yes", name: "Chiral" })),
+    said(orderReply({ lang, answer: "yes", name: "Chiral", roleNames: [], teamIds: [] })), nudgeText({ lang, userId: "1", type: "camo" }), nudgeText({ lang, userId: "1", type: "package" }),
+  ]);
+  for (const t of texts()) assert.match(t, /15%|antes R\$|was US\$/);
+  assert.match(nudgeText({ lang: "br", userId: "1", type: "camo" }), /A Chiral sai de R\$ 449 por R\$ 381/);
+  assert.match(nudgeText({ lang: "br", userId: "1", type: "package" }), /O Pacote de Maestria DMZ sai de R\$ 1\.299 por R\$ 1\.104/);
+  mock.timers.setTime(AFTER);
+  for (const t of texts()) assert.doesNotMatch(t, /15%|antes R\$|was US\$|undefined/);
+  assert.match(said(pickReply({ lang: "br", type: "camo", name: "Chiral" })), /Chiral, R\$ 449 /);
+  assert.doesNotMatch(said(baseReply({ lang: "br", answer: "team", name: "Pyroclast" })), /15%/);
 });

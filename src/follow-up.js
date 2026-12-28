@@ -9,7 +9,7 @@ const HOUR = 60 * MIN;
 const CHECK_EVERY = 5 * MIN;
 // Janelas com fim: se o bot ficar fora do ar, ele nao volta mexendo em ticket antigo.
 const ALERT = [10 * MIN, HOUR];
-const NUDGE = [20 * HOUR, 26 * HOUR];
+const NUDGE = [24 * HOUR, 30 * HOUR]; // mesmo horario em que a pessoa entrou, nunca de madrugada por conta do bot
 const within = ([from, to], age) => age >= from && age < to;
 
 export async function checkTicket(channel, { staffChannel, teamIds, now = Date.now() }) {
@@ -36,7 +36,7 @@ export async function checkTicket(channel, { staffChannel, teamIds, now = Date.n
   // So chama quem parou no meio: pedido feito nao tem mais botao de passo.
   if (!nudge) return;
   const ordered = !messages.some((m) => m.components.some((r) => r.components.some((c) => STEPS.some((p) => c.customId?.startsWith(p)))));
-  const text = nudgeText(member.roles.cache.some((r) => r.name === "🇺🇸・English") ? "en" : "br", ticket.userId);
+  const text = nudgeText({ lang: member.roles.cache.some((r) => r.name === "🇺🇸・English") ? "en" : "br", ...ticket });
   if (people.length || ordered || messages.some((m) => m.content === text)) return;
   await channel.send({ content: text, allowedMentions: { users: [ticket.userId] } });
 }

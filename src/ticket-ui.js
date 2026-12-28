@@ -4,7 +4,7 @@ import { fileURLToPath } from "node:url";
 import {
   ActionRowBuilder, ButtonBuilder, ButtonStyle, EmbedBuilder, StringSelectMenuBuilder,
 } from "discord.js";
-import { MODES, basesFor, bundleCamos, fromZeroText, isArsenal, isPerWeapon, priceText, weaponsText } from "./prices.js";
+import { MODES, basesFor, bundleCamos, fromZeroText, fullPriceText, isArsenal, isPerWeapon, priceText, saleOn, weaponsText } from "./prices.js";
 
 const PURPLE = 0x7c3aed;
 // As que ja entregamos em menos de 2 dias (ESTADO.md da central). Helio nao entra: demora mais.
@@ -55,7 +55,11 @@ const TEXT = {
       "🟢・Xbox": "No Xbox a gente combina o acesso por aqui.",
     },
     whichPlatform: "E me fala: você joga no PlayStation, PC ou Xbox?",
-    nudge: (user) => `E aí, ${user}, ainda quer a camo? Se ficou alguma dúvida, me fala aqui.`,
+    sale: "Tudo com **15% de desconto** até 5 de janeiro.", saleIncluded: "Já com 15% de desconto.",
+    before: (price) => ` (antes ${price})`,
+    nudge: (user, wanted) => `E aí, ${user}, ainda quer ${wanted === "package" ? "o pacote" : "a camo"}?`,
+    nudgeSale: (name, before, price) => `Até 5 de janeiro tá tudo com 15% de desconto na Horizon. ${name} sai de ${before} por ${price}. É só escolher aqui em cima.`,
+    nudgeHelp: "Se ficou alguma dúvida, me fala aqui.",
   },
   en: {
     hello: (user) => `Hey ${user}! This chat is just you and our team.`,
@@ -97,7 +101,11 @@ const TEXT = {
       "🟢・Xbox": "On Xbox we sort out access here.",
     },
     whichPlatform: "And tell us: do you play on PlayStation, PC or Xbox?",
-    nudge: (user) => `Hey ${user}, still want the camo? If you have any questions, just ask here.`,
+    sale: "Everything is **15% off** until January 5.", saleIncluded: "15% off included.",
+    before: (price) => ` (was ${price})`,
+    nudge: (user, wanted) => `Hey ${user}, still want the ${wanted === "package" ? "bundle" : "camo"}?`,
+    nudgeSale: (name, before, price) => `Everything at Horizon is 15% off until January 5. ${name} goes from ${before} to ${price}. Just pick yours above.`,
+    nudgeHelp: "If you have any questions, just ask here.",
   },
 };
 
@@ -113,6 +121,8 @@ const box = (title, description) => new EmbedBuilder().setColor(PURPLE).setTitle
 const withPhoto = (name, question, ...components) => ({
   embeds: [new EmbedBuilder().setColor(PURPLE).setImage(`attachment://${slug(name)}.jpg`), question], files: [photo(name)], components,
 });
+// "R$ 381 (antes R$ 449)" na promocao; so o preco fora dela.
+const dealText = (name, lang) => { const full = fullPriceText(name, lang); return priceText(name, lang) + (full && TEXT[lang].before(full)); };
 const joined = (lang, names) => new Intl.ListFormat(lang === "br" ? "pt-BR" : "en").format(names.map((n) => TEXT[lang].article + n));
 
 function menuRow({ type, lang, emojis }) {
@@ -120,7 +130,7 @@ function menuRow({ type, lang, emojis }) {
   return new ActionRowBuilder().addComponents(new StringSelectMenuBuilder().setCustomId(`ticketpick:${lang}`).setPlaceholder(text.menu[type])
     .addOptions([...(type === "camo" ? CAMOS : text.packages), text.unsure].map((name) => {
       const mode = MODE_ORDER.find((m) => MODES[m].includes(name));
-      const description = [mode, bundleCamos(name).join(", "), priceText(name, lang), FAST.includes(name) && text.fast].filter(Boolean).join(" · ");
+      const description = [mode, bundleCamos(name).join(", "), dealText(name, lang), FAST.includes(name) && text.fast].filter(Boolean).join(" · ");
       const emoji = emojis[slug(bundleCamos(name)[0] || (isArsenal(name) ? "Divergence" : name))];
       return { label: name, value: name, ...(description && { description }), ...(emoji && { emoji: { id: emoji } }) };
     })));
@@ -129,7 +139,7 @@ function menuRow({ type, lang, emojis }) {
 // Passo 1: escolher.
 export function chooseMessage({ type, lang, emojis = {} }) {
   const text = TEXT[lang];
-  return withPhoto(text.overview[type], box(...text.ask[type]).setFooter({ text: text.footer }), menuRow({ type, lang, emojis }));
+  return withPhoto(text.overview[type], box(text.ask[type][0], [saleOn() && text.sale, text.ask[type][1]].filter(Boolean).join("\n")).setFooter({ text: text.footer }), menuRow({ type, lang, emojis }));
 }
 
 export function ticketMessage({ type, userId, lang, emojis }) {
@@ -151,7 +161,7 @@ export function pickReply({ lang, name, type }) {
     return { embeds: [box(...text.whichMode)], components: [buttons(...MODE_ORDER.map((m) => [`ticketmode:${lang}:${m}:${type}`, m, ButtonStyle.Primary]))] };
   }
   const answer = (key, label) => [`ticketbase:${lang}:${key}:${name}`, label, ButtonStyle.Primary];
-  const ask = (question, ...row) => withPhoto(isArsenal(name) ? "Divergence" : name, box(text.step2(name, priceText(name, lang)), question), buttons(...row));
+  const ask = (question, ...row) => withPhoto(isArsenal(name) ? "Divergence" : name, box(text.step2(name, dealText(name, lang)), question), buttons(...row));
   if (name === "Pyroclast") return ask(text.onRequest, answer("team", text.onRequestButton));
   if (isPerWeapon(name)) return ask(text.weapons, ...WEAPON_COUNTS.map((n) => answer(n, text.weaponButton(n))), answer("team", text.more));
   const options = isArsenal(name) ? text.arsenalButtons : text.baseButtons(basesFor(name).length > 1);
@@ -187,7 +197,7 @@ export function baseReply({ lang, answer, name }) {
   const text = TEXT[lang], [value, note] = quote({ lang, name, answer });
   const bundle = text.packages[0], bundlePrice = name === "Chiral" && priceText(bundle, lang);
   return {
-    embeds: [box(text.step3, [`**${name}**\n${text.value}: **${value}**`, note, text.confirm].filter(Boolean).join("\n\n"))],
+    embeds: [box(text.step3, [`**${name}**\n${text.value}: **${value}**${saleOn() && priceText(name, lang) ? `\n${text.saleIncluded}` : ""}`, note, text.confirm].filter(Boolean).join("\n\n"))],
     components: [buttons(
       [`ticketorder:${lang}:${answer}:${name}`, text.order, ButtonStyle.Success], [`ticketagain:${lang}`, text.again],
       ...(bundlePrice ? [[`ticketsee:${lang}:${bundle}`, text.bundle(bundlePrice)]] : []),
@@ -201,11 +211,15 @@ export function orderReply({ lang, answer, name, roleNames, teamIds }) {
   const platform = Object.keys(text.access).find((role) => roleNames.includes(role));
   return {
     content: teamIds.map((id) => `<@&${id}>`).join(" "), allowedMentions: { roles: teamIds },
-    embeds: [box(text.done, `**${name}**\n${text.value}: **${value}**${platform ? `\n${text.platform}: **${platform.split("・")[1]}**` : ""}\n\n${text.next}\n\n${platform ? text.access[platform] : text.whichPlatform}`)],
+    embeds: [box(text.done, `**${name}**\n${text.value}: **${value}**${platform ? `\n${text.platform}: **${platform.split("・")[1]}**` : ""}${saleOn() && priceText(name, lang) ? `\n${text.saleIncluded}` : ""}\n\n${text.next}\n\n${platform ? text.access[platform] : text.whichPlatform}`)],
   };
 }
 
-export const nudgeText = (lang, userId) => TEXT[lang].nudge(`<@${userId}>`);
+export function nudgeText({ lang, userId, type }) {
+  const text = TEXT[lang], name = type === "package" ? text.packages[0] : "Chiral";
+  const deal = saleOn() ? text.nudgeSale((lang === "br" ? (type === "package" ? "O " : "A ") : "") + name, fullPriceText(name, lang), priceText(name, lang)) : text.nudgeHelp;
+  return `${text.nudge(`<@${userId}>`, type)} ${deal}`;
+}
 
 // Tira botoes ou menus da mensagem e mantem o resto.
 export function componentsWithout(message, ...prefixes) {

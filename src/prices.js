@@ -15,11 +15,19 @@ const BUNDLES = {
   "DMZ Mastery Bundle": "DMZ", "Multiplayer Mastery Bundle": "Multiplayer", "Warzone Mastery Bundle": "Warzone",
 };
 const ARSENAL = ["Divergence nas 33 armas", "Divergence on all 33 weapons"];
+// Natal: 15% em tudo ate 05/01, anunciado pelo Gomez em #announcements em 25/12. Acaba sozinho, junto com o preco de fundador.
+const PERCENT_OFF = 15;
 const FOUNDERS_END = Date.parse("2027-01-06T00:00:00-03:00"); // o dia 05 ainda vale
 
-// Valor em numero, ou null quando e sob consulta.
+// Valor cheio em numero, ou null quando e sob consulta.
 const amount = ([brl, founders, regular], lang, now) => (lang === "br" ? Number(brl.replace(".", "")) : now < FOUNDERS_END ? founders : regular);
-const money = (value, lang) => (lang === "br" ? `R$ ${value.toLocaleString("pt-BR")}` : `US$ ${value.toLocaleString("en-US")}`);
+export const saleOn = (now = Date.now()) => now < FOUNDERS_END;
+const sale = (value, now) => (saleOn(now) ? (value * (100 - PERCENT_OFF)) / 100 : value);
+// Centavos so no preco por arma; no resto arredonda para baixo, a favor do cliente.
+const money = (value, lang, cents = false) => {
+  const v = cents ? value : Math.floor(value), digits = Number.isInteger(v) ? 0 : 2;
+  return (lang === "br" ? "R$ " : "US$ ") + v.toLocaleString(lang === "br" ? "pt-BR" : "en-US", { minimumFractionDigits: digits, maximumFractionDigits: digits });
+};
 const sum = (names, lang, now) => names.reduce((total, n) => total + amount(PRICES[n], lang, now), 0);
 
 function value(name, lang, now) {
@@ -37,11 +45,14 @@ export const isArsenal = (name) => ARSENAL.includes(name);
 // Texto do preco, ou "" quando quem responde e a equipe (sob consulta).
 export function priceText(name, lang, now = Date.now()) {
   const v = value(name, lang, now);
-  return v ? money(v, lang) + (isPerWeapon(name) ? (lang === "br" ? " por arma" : " per weapon") : "") : "";
+  return v ? money(sale(v, now), lang, isPerWeapon(name)) + (isPerWeapon(name) ? (lang === "br" ? " por arma" : " per weapon") : "") : "";
 }
 
+// Preco sem os 15%, ou "" fora da promocao.
+export const fullPriceText = (name, lang, now = Date.now()) => (saleOn(now) && value(name, lang, now) ? money(value(name, lang, now), lang) : "");
+
 // Total de varias armas, para Gold, Platinum e Harmonic Break.
-export const weaponsText = (name, count, lang, now = Date.now()) => money(count * value(name, lang, now), lang);
+export const weaponsText = (name, count, lang, now = Date.now()) => money(sale(count * value(name, lang, now), now), lang);
 
 export function basesFor(name) {
   if (BUNDLES[name]) return ["Divergence"];
@@ -55,5 +66,5 @@ export function fromZeroText(name, lang, now = Date.now()) {
   const camos = BUNDLES[name] ? MODES[BUNDLES[name]] : [...basesFor(name).slice(1), name];
   const isTrio = camos.length === 3 && camos.includes("Helio");
   const camosValue = isTrio ? amount(DMZ_TRIO, lang, now) : sum(camos, lang, now);
-  return camosValue ? money(amount(DIVERGENCE, lang, now) + camosValue, lang) : "";
+  return camosValue ? money(sale(amount(DIVERGENCE, lang, now) + camosValue, now), lang) : "";
 }

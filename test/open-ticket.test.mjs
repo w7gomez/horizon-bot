@@ -1,5 +1,5 @@
 // Liga os eventos do index.js sem conectar no Discord e simula cliques no painel.
-import { test } from "node:test";
+import { mock, test } from "node:test";
 import assert from "node:assert/strict";
 import { ChannelType, Client, Collection, Events } from "discord.js";
 
@@ -34,6 +34,9 @@ function setup({ fail = 0 } = {}) {
   const tickets = () => [...cache.values()].filter((c) => c.topic);
   return { guild, click, sent, replies, tickets, settle: () => new Promise((r) => setTimeout(r, 60)) };
 }
+
+// Os textos do ticket leem o relogio: fixa um dia dentro da promocao de Natal.
+mock.timers.enable({ apis: ["Date"], now: Date.parse("2026-12-28T12:00:00-03:00") });
 
 test("clique duplo abre um ticket so, no idioma do canal", async () => {
   const s = setup();
@@ -117,7 +120,7 @@ test("so o cliente escolhe na lista; o menu some e os botoes da equipe ficam", a
   pick("1", "Chiral");
   await s.settle();
   assert.deepEqual(ids(updates[0].components), ["ticketteam"]);
-  assert.match(s.replies.at(-1).embeds.at(-1).data.title, /Chiral, R\$ 449/);
+  assert.match(s.replies.at(-1).embeds.at(-1).data.title, /Chiral, R\$ 381/);
   pick("1", "Não sei ainda");
   await s.settle();
   assert.match(s.replies.at(-1).embeds[0].data.title, /mais joga/);
@@ -143,10 +146,10 @@ test("cliente vai da base ao pedido feito, e cada passo apaga os botoes do anter
     assert.deepEqual(updates.at(-1).components, []);
   };
   await tap("ticketbase:br:no:Chiral");
-  assert.match(message.embeds[0].data.description, /R\$ 1\.648/);
+  assert.match(message.embeds[0].data.description, /R\$ 1\.400/);
   await tap("ticketorder:br:no:Chiral");
   assert.equal(message.content, "<@&5>");
-  assert.match(message.embeds[0].data.description, /R\$ 1\.648[\s\S]*QR Code/);
+  assert.match(message.embeds[0].data.description, /R\$ 1\.400[\s\S]*QR Code/);
 });
 
 test("equipe assume pelo botao dela, e o cliente nao abre esse menu", async () => {
