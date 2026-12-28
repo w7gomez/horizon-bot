@@ -115,7 +115,7 @@ test("so o cliente escolhe na lista; o menu some e os botoes da equipe ficam", a
   pick("1", "Chiral");
   await s.settle();
   assert.deepEqual(ids(updates[0].components), ["ticketclaim", `ticketclose:${s.tickets()[0].id}`]);
-  assert.match(s.replies.at(-1), /Anotado: \*\*Chiral\*\*/);
+  assert.match(s.replies.at(-1), /Anotado: \*\*Chiral\*\*, R\$ 449/);
   pick("1", "Não sei ainda");
   await s.settle();
   assert.match(s.replies.at(-1), /ajuda a escolher/);

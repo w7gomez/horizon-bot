@@ -3,11 +3,10 @@
 // --regular: tabela de preco depois do Founders price (2027-01-05). Nao liga o bot, usa so REST.
 import { readFileSync, writeFileSync } from "node:fs";
 import { REST, Routes } from "discord.js";
+import { PRICES, DMZ_TRIO } from "./prices.js";
 
 const DRY = process.argv.includes("--dry-run");
 const REGULAR = process.argv.includes("--regular");
-const COMBO_REGULAR = null; // US$ regular do combo DMZ: falta o Gomez decidir
-if (REGULAR && !COMBO_REGULAR) throw new Error("Defina COMBO_REGULAR antes de usar --regular");
 
 const env = Object.fromEntries(readFileSync(new URL("../../.env", import.meta.url), "utf8")
   .split(/\r?\n/).map((l) => l.match(/^\s*(\w+)\s*=\s*["']?(.+?)["']?\s*$/)).filter(Boolean).map((m) => [m[1], m[2]]));
@@ -27,23 +26,23 @@ const row = (...components) => ({ type: 1, components });
 // nome: [post no forum, capa, R$, US$ ate 05/01, US$ regular]
 const CAMOS = {
   mp: {
-    "Mercurial Drift": ["1583519592414969974", "mercurial-drift", "299", 59, 79],
-    "Polyatomic Reforged": ["1583519599662469131", "polyatomic-reforged", "449", 89, 109],
-    "Orion Reforged": ["1583519603454251140", "orion-reforged", "499", 129, 149],
+    "Mercurial Drift": ["1583519592414969974", "mercurial-drift", ...PRICES["Mercurial Drift"]],
+    "Polyatomic Reforged": ["1583519599662469131", "polyatomic-reforged", ...PRICES["Polyatomic Reforged"]],
+    "Orion Reforged": ["1583519603454251140", "orion-reforged", ...PRICES["Orion Reforged"]],
   },
   wz: {
-    Parallax: ["1583519610005626921", "parallax", "349", 69, 79],
-    "Damascus Reforged": ["1583519614086811671", "damascus-reforged", "349", 69, 99],
-    Empyros: ["1583519618797142289", "empyros", "499", 129, 139],
+    Parallax: ["1583519610005626921", "parallax", ...PRICES["Parallax"]],
+    "Damascus Reforged": ["1583519614086811671", "damascus-reforged", ...PRICES["Damascus Reforged"]],
+    Empyros: ["1583519618797142289", "empyros", ...PRICES["Empyros"]],
   },
   dmz: {
-    Chiral: ["1583519623587045528", "chiral", "449", 89, 99],
-    "Ripple Tide": ["1583519627336491210", "ripple-tide", "499", 109, 119],
-    Helio: ["1583519631358828545", "helio", "549", 139, 179],
+    Chiral: ["1583519623587045528", "chiral", ...PRICES["Chiral"]],
+    "Ripple Tide": ["1583519627336491210", "ripple-tide", ...PRICES["Ripple Tide"]],
+    Helio: ["1583519631358828545", "helio", ...PRICES["Helio"]],
   },
 };
 const MODE = { mp: "Multiplayer", wz: "Warzone", dmz: "DMZ" };
-const usd = (founder, regular) => (REGULAR || !regular ? `US$ ${REGULAR && regular ? regular : founder}` : `US$ ${founder} (regular US$ ${regular})`);
+const usd = (founder, regular) => (REGULAR && regular === null ? "On request" : REGULAR || !regular ? `US$ ${REGULAR && regular ? regular : founder}` : `US$ ${founder} (regular US$ ${regular})`);
 
 // ---------- posts dos foruns ----------
 const post = (name, cover, pt, en) => ({
@@ -80,7 +79,7 @@ const prices = (lang, ids, head, combo, basePrices, labels) => {
   const say = (i, title, description, components) => edit(`prices ${lang === BR ? "br" : "en"} ${i + 1}`, lang.prices, ids[i], { embeds: [{ title, color: COLOR, description }], components: components && [row(...components)] });
   say(0, ...head);
   ["mp", "wz", "dmz"].forEach((mode, i) => say(i + 1, `${MODE[mode]} mastery`,
-    [...Object.entries(CAMOS[mode]), ...(mode === "dmz" ? [[combo, [, , "1.299", 299, COMBO_REGULAR]]] : [])].map(line).join("\n"), [link(labels[0], FORUM[mode])]));
+    [...Object.entries(CAMOS[mode]), ...(mode === "dmz" ? [[combo, [, , ...DMZ_TRIO]]] : [])].map(line).join("\n"), [link(labels[0], FORUM[mode])]));
   say(4, labels[3], basePrices.join("\n"), [link(labels[0], FORUM.base), link(labels[1], lang.ticket), link(labels[2], PROOFS)]);
 };
 prices(BR, ["1583523309662765146", "1583523314603659484", "1583523319485964380", "1583523323516682476", "1583523328063176825"],

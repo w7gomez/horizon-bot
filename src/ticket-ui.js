@@ -2,6 +2,7 @@
 import {
   ActionRowBuilder, ButtonBuilder, ButtonStyle, EmbedBuilder, StringSelectMenuBuilder,
 } from "discord.js";
+import { priceText } from "./prices.js";
 
 const PURPLE = 0x7c3aed;
 // O ticket abre com um clique; as perguntas ficam na conversa, no idioma do canal onde a pessoa clicou.
@@ -11,7 +12,7 @@ const OPENING = {
     pick: "Escolha aqui",
     unsure: "Não sei ainda",
     packages: ["As três do DMZ", "Camos do Multiplayer", "Camos do Warzone", "Arsenal todo (Divergence)"],
-    picked: (name, proofs) => `Anotado: **${name}**.\n\nJá começou essa? Manda um print do progresso, porque o que já está feito abate no preço. Se está do zero, é só escrever "do zero".${proofs && `\n\nEnquanto a equipe chega, olha umas entregas nossas em ${proofs}.`}`,
+    picked: (name, proofs, price) => `Anotado: **${name}**${price && `, ${price}`}.${price && " Se faltar alguma base pra essa camo, a equipe te avisa antes de fechar o valor."}\n\nJá começou essa? Manda um print do progresso, porque o que já está feito abate no preço. Se está do zero, é só escrever "do zero".${proofs && `\n\nEnquanto a equipe chega, olha umas entregas nossas em ${proofs}.`}`,
     help: (proofs) => `Tranquilo, a gente te ajuda a escolher. O que você mais joga: Multiplayer, Warzone ou DMZ?${proofs && `\n\nSe quiser ver como ficam, tem entrega nossa em ${proofs}.`}`,
     nudge: (user) => `E aí, ${user}, ficou alguma dúvida? Pode perguntar aqui sobre preço, prazo ou como funciona o acesso à conta. Se não for a hora, sem problema, é só avisar que a gente fecha o ticket.`,
     camo: ["Ticket aberto", "Escreva aqui, do seu jeito:\n\n• Qual camo você quer e em quais armas\n• Onde joga: PlayStation, Xbox ou PC (Steam, Battle.net ou Game Pass)\n• O que já tem feito, pode ser um print\n\nNão sabe algum? Sem problema, a gente te ajuda. Respondemos aqui com o preço e o prazo."],
@@ -27,7 +28,7 @@ const OPENING = {
     pick: "Pick here",
     unsure: "Not sure yet",
     packages: ["All three DMZ camos", "Multiplayer camos", "Warzone camos", "Whole arsenal (Divergence)"],
-    picked: (name, proofs) => `Got it: **${name}**.\n\nAlready started it? Send a screenshot of your progress, because what's done comes off the price. If you're starting fresh, just type "from zero".${proofs && `\n\nWhile the team gets here, you can see our deliveries in ${proofs}.`}`,
+    picked: (name, proofs, price) => `Got it: **${name}**${price && `, ${price}`}.${price && " If your account is missing something this camo needs, we'll tell you before locking the price."}\n\nAlready started it? Send a screenshot of your progress, because what's done comes off the price. If you're starting fresh, just type "from zero".${proofs && `\n\nWhile the team gets here, you can see our deliveries in ${proofs}.`}`,
     help: (proofs) => `No problem, we'll help you pick. What do you play most: Multiplayer, Warzone or DMZ?${proofs && `\n\nIf you want to see how they look, our deliveries are in ${proofs}.`}`,
     nudge: (user) => `Hey ${user}, any questions? Ask here about price, delivery time or how account access works. If it's not the right time, no problem, just tell us and we'll close the ticket.`,
     camo: ["Ticket open", "Tell us here, in your own words:\n\n• Which camo you want, and on which weapons\n• Where you play: PlayStation, Xbox or PC (Steam, Battle.net or Game Pass)\n• What you already have done, a screenshot is fine\n\nNot sure about something? No problem, we'll help. We reply here with the price and delivery time."],
@@ -63,7 +64,7 @@ export function ticketMessage({ type, userId, channelId, lang, auto }) {
 
 export function pickReply({ lang, name, proofs }) {
   const text = OPENING[lang];
-  return name === text.unsure ? text.help(proofs) : text.picked(name, proofs);
+  return name === text.unsure ? text.help(proofs) : text.picked(name, proofs, priceText(name, lang));
 }
 
 export const nudgeText = (lang, userId) => OPENING[lang].nudge(`<@${userId}>`);
