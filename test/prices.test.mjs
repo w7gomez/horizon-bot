@@ -24,6 +24,13 @@ test("toda opcao da lista tem preco ou e da lista que a equipe responde", () => 
 });
 
 test("cliente ve o preco assim que escolhe a camo", () => {
-  assert.match(pickReply({ lang: "br", name: "Chiral", proofs: "" }), /^Anotado: \*\*Chiral\*\*, R\$ 449\. Se faltar/);
+  assert.match(pickReply({ lang: "br", name: "Chiral", proofs: "" }), /^Anotado: \*\*Chiral\*\*, R\$ 449\. Esse valor é pra quem já tem Divergence\./);
   assert.match(pickReply({ lang: "br", name: "Pyroclast", proofs: "" }), /^Anotado: \*\*Pyroclast\*\*\.\n/);
+});
+
+test("preco da maestria diz o que a conta ja precisa ter", () => {
+  assert.match(pickReply({ lang: "br", name: "Helio", proofs: "" }), /já tem Divergence, Chiral e Ripple Tide\./);
+  assert.match(pickReply({ lang: "en", name: "Polyatomic Reforged", proofs: "" }), /already have Divergence and Mercurial Drift\./);
+  assert.match(pickReply({ lang: "br", name: "As três do DMZ", proofs: "" }), /já tem Divergence\./);
+  assert.match(pickReply({ lang: "br", name: "Gold", proofs: "" }), /Se faltar alguma base/);
 });

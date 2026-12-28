@@ -20,3 +20,10 @@ export function priceText(name, lang, now = Date.now()) {
   const unit = PER_WEAPON[name] ? (lang === "br" ? " por arma" : " per weapon") : "";
   return `${lang === "br" ? "R$" : "US$"} ${value}${unit}`;
 }
+
+// Toda maestria pede a Divergence e as anteriores do mesmo modo. PRICES esta na ordem do jogo, 3 por modo.
+export function basesFor(name) {
+  if (PACKAGES[name] === DMZ_TRIO) return ["Divergence"];
+  const names = Object.keys(PRICES), at = names.indexOf(name);
+  return at < 0 ? [] : ["Divergence", ...names.slice(at - (at % 3), at)];
+}
