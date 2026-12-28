@@ -9,10 +9,11 @@ import {
   Client, GatewayIntentBits, EmbedBuilder,
   ChannelType, PermissionFlagsBits, Events,
 } from "discord.js";
-import { ticketMessage, teamMenu, closeMenu, reviewInvite, chooseMessage, pickReply, modeReply, baseReply, orderReply, componentsWithout, CLOSE_REASONS, STEPS } from "./ticket-ui.js";
+import { ticketMessage, teamMenu, closeMenu, chooseMessage, pickReply, modeReply, baseReply, orderReply, componentsWithout, CLOSE_REASONS, STEPS } from "./ticket-ui.js";
 import { saveTicket } from "./transcript.js";
 import { parseTicket, startAnalytics } from "./analytics.js";
 import { startFollowUp } from "./follow-up.js";
+import { feedbackInvite, startFeedback } from "./feedback.js";
 
 function loadEnv() {
   if (process.env.DISCORD_TOKEN) {
@@ -136,6 +137,7 @@ async function openFromForm(member) {
 }
 startAnalytics(client, { guildId: GUILD_ID, staffRoleNames: STAFF_ROLE_NAMES, onAnswered: openFromForm });
 startFollowUp(client, { guildId: GUILD_ID, category: ORDERS_CATEGORY, teamRoleNames: TICKET_PING_ROLE_NAMES });
+startFeedback(client, { guildId: GUILD_ID, logsChannel, reviewsChannel: (guild) => findChannel(guild, "⭐・reviews"), isStaff });
 
 client.once(Events.ClientReady, async (readyClient) => {
   console.log(`Online como ${readyClient.user.tag}`);
@@ -273,9 +275,8 @@ client.on(Events.InteractionCreate, async (interaction) => {
       }
       let note = "Histórico salvo. Fechando o canal.";
       if (reason === "delivered" && ticket.type !== "support") {
-        const reviews = findChannel(guild, "⭐・reviews");
-        const sent = reviews && await client.users.send(ticket.userId, reviewInvite(reviews.url)).then(() => true, () => false);
-        note += sent ? " Convite de avaliação enviado." : ` Não consegui mandar o convite de avaliação para <@${ticket.userId}>. Chame no privado.`;
+        const sent = await client.users.send(ticket.userId, feedbackInvite()).then(() => true, () => false);
+        note += sent ? " Pedi a opinião do cliente no privado." : ` Não consegui pedir a opinião no privado de <@${ticket.userId}>. Chame no privado.`;
       }
       await interaction.editReply(note);
       await channel.delete("Pedido encerrado");

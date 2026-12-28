@@ -9,6 +9,10 @@ import { MODES, basesFor, bundleCamos, fromZeroText, fullPriceText, isArsenal, i
 const PURPLE = 0x7c3aed;
 // As que ja entregamos em menos de 2 dias (ESTADO.md da central). Helio nao entra: demora mais.
 const FAST = ["Chiral", "Ripple Tide"];
+// Entregas reais em #proofs, com o nome do cliente borrado.
+// shortcut: link posto na mao, acrescentar quando sair a primeira entrega de outra camo.
+const PROOFS = { Chiral: "1584997833524777060", "Ripple Tide": "1584997842840322071", Helio: "1585351095734247436" };
+const proofUrl = (name) => PROOFS[name] && `https://discord.com/channels/1170774977738448930/1583516790833545297/${PROOFS[name]}`;
 // DMZ primeiro: e o que entregamos mais rapido e muita gente nem conhece.
 const MODE_ORDER = ["DMZ", "Multiplayer", "Warzone"];
 const BASES = ["Gold", "Platinum", "Harmonic Break", "Pyroclast"];
@@ -37,6 +41,7 @@ const TEXT = {
     whichOne: ["Qual dessas você quer?", "Toca no nome dela."],
     fastOnes: "Chiral e Ripple Tide: já entregamos em menos de 2 dias.",
     step2: (name, price) => `2 de 3 · ${name}${price ? `, ${price}` : ""}`,
+    proof: (url) => `Já entregamos essa camo: [ver a entrega](${url}).\n\n`,
     base: (list) => `Pra isso, sua conta precisa ter **${list}**.\n\n**Você já tem?**`,
     baseButtons: (many) => ({ yes: many ? "Sim, tenho todas" : "Sim, já tenho", no: many ? "Não tenho todas" : "Não tenho", unsure: "Não sei" }),
     article: "a ",
@@ -87,6 +92,7 @@ const TEXT = {
     whichOne: ["Which one do you want?", "Tap its name."],
     fastOnes: "Chiral and Ripple Tide: we've done them in under 2 days.",
     step2: (name, price) => `2 of 3 · ${name}${price ? `, ${price}` : ""}`,
+    proof: (url) => `We've delivered this one: [see the proof](${url}).\n\n`,
     base: (list) => `For this one, your account needs **${list}**.\n\n**Do you have that already?**`,
     baseButtons: (many) => ({ yes: many ? "Yes, all of them" : "Yes, I have it", no: many ? "Not all of them" : "No, I don't", unsure: "Not sure" }),
     article: "",
@@ -179,7 +185,7 @@ export function pickReply({ lang, name, type }) {
     return { embeds: [box(...text.whichMode)], components: [buttons(...MODE_ORDER.map((m) => [`ticketmode:${lang}:${m}:${type}`, m, ButtonStyle.Primary]))] };
   }
   const answer = (key, label) => [`ticketbase:${lang}:${key}:${name}`, label, ButtonStyle.Primary];
-  const ask = (question, ...row) => withPhoto(isArsenal(name) ? "Divergence" : name, box(text.step2(name, dealText(name, lang)), question), buttons(...row));
+  const ask = (question, ...row) => withPhoto(isArsenal(name) ? "Divergence" : name, box(text.step2(name, dealText(name, lang)), (proofUrl(name) ? text.proof(proofUrl(name)) : "") + question), buttons(...row));
   if (name === "Pyroclast") return ask(text.onRequest, answer("team", text.onRequestButton));
   if (isPerWeapon(name)) return ask(text.weapons, ...WEAPON_COUNTS.map((n) => answer(n, text.weaponButton(n))), answer("team", text.more));
   const options = isArsenal(name) ? text.arsenalButtons : text.baseButtons(basesFor(name).length > 1);
@@ -253,11 +259,4 @@ export function closeMenu(channelId) {
     new StringSelectMenuBuilder().setCustomId(`ticketconfirm:${channelId}`).setPlaceholder("Motivo do fechamento")
       .addOptions(Object.entries(CLOSE_REASONS).map(([value, label]) => ({ label, value }))),
   );
-}
-
-export function reviewInvite(url) {
-  return {
-    content: "Seu pedido na Horizon foi entregue. Se puder, conte como foi no canal de avaliações, com as suas palavras.\n\nYour Horizon order was delivered. If you can, tell us how it went in the reviews channel, in your own words.",
-    components: [new ActionRowBuilder().addComponents(new ButtonBuilder().setStyle(ButtonStyle.Link).setLabel("Avaliar • Leave a review").setURL(url))],
-  };
 }

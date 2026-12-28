@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { ticketMessage, closeMenu, reviewInvite } from "../src/ticket-ui.js";
+import { ticketMessage, closeMenu } from "../src/ticket-ui.js";
 import { fetchAll, saveTicket, transcriptText } from "../src/transcript.js";
 import { parseTicket } from "../src/analytics.js";
 
@@ -11,7 +11,6 @@ test("ticket abre no idioma do canal e nunca promete acesso sem senha", () => {
   assert.match(text("support", "en"), /your question/);
   for (const type of ["camo", "support"]) for (const lang of ["br", "en"]) assert.doesNotMatch(text(type, lang), /sem senha|no password/);
   closeMenu("2").toJSON();
-  reviewInvite("https://discord.com/x").components[0].toJSON();
 });
 
 const msg = (i, extra = {}) => ({ id: String(i), createdTimestamp: i, content: `m${i}`, author: { tag: "a" }, embeds: [], attachments: new Map(), ...extra });
