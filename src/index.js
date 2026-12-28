@@ -71,12 +71,13 @@ function botChannelMention(channel) {
 const logsChannel = (guild) => findChannel(guild, "📝・logs-ticket") || findChannel(guild, "📝・logs");
 const isStaff = (interaction) => interaction.member.roles.cache.some((r) => STAFF_ROLE_NAMES.includes(r.name));
 const opening = new Set(); // quem esta abrindo ticket agora: segura o clique duplo
+const closing = new Set(); // tickets sendo salvos: dois da equipe fechando juntos gerariam dois resumos
 // Resposta do formulario que ja autoriza a equipe a abrir o ticket (o texto da opcao avisa isso).
 const WANTS = { "want・Single camo": "camo", "want・Camo bundle": "package" };
 const MAX_AUTO_TICKETS = 40; // a categoria aguenta 50 canais: sobra espaco para quem clica no painel
 
 const ticketOf = (guild, category, userId) => guild.channels.cache.find(
-  (c) => c.isTextBased() && c.parentId === category.id && c.topic?.includes(`user:${userId}`),
+  (c) => c.isTextBased() && c.parentId === category.id && parseTicket(c.topic)?.userId === userId,
 );
 
 async function createTicket(guild, category, user, { type, lang, auto = false }) {
@@ -98,11 +99,17 @@ async function createTicket(guild, category, user, { type, lang, auto = false })
   });
   const message = ticketMessage({ type, userId: user.id, channelId: channel.id, lang, auto });
   const teamIds = roleIds(TICKET_PING_ROLE_NAMES);
-  await channel.send({
-    ...message,
-    content: `${message.content}\n${teamIds.map((id) => `<@&${id}>`).join(" ")}`.trim(),
-    allowedMentions: { users: [user.id], roles: teamIds },
-  });
+  try {
+    await channel.send({
+      ...message,
+      content: `${message.content}\n${teamIds.map((id) => `<@&${id}>`).join(" ")}`.trim(),
+      allowedMentions: { users: [user.id], roles: teamIds },
+    });
+  } catch (e) {
+    // Canal vazio contaria como ticket aberto e o cliente nao conseguiria abrir outro.
+    await channel.delete("Ticket sem mensagem de abertura").catch((err) => console.error("Falha ao apagar ticket vazio:", err.message));
+    throw e;
+  }
   return channel;
 }
 
@@ -146,7 +153,7 @@ client.on(Events.InteractionCreate, async (interaction) => {
   const guild = interaction.guild;
   if (!guild) return;
   const customId = interaction.customId;
-  let locked = false;
+  let locked = false, closingId = null;
 
   try {
     // ===== Staff assume o ticket =====
@@ -211,6 +218,12 @@ client.on(Events.InteractionCreate, async (interaction) => {
         await interaction.editReply("Ticket não encontrado.");
         return;
       }
+      if (closing.has(channel.id)) {
+        await interaction.editReply("Outra pessoa da equipe já está fechando este ticket.");
+        return;
+      }
+      closing.add(channel.id);
+      closingId = channel.id;
       const [reason] = interaction.values;
       try {
         await saveTicket({ channel, logs: logsChannel(guild), closedBy: interaction.user.tag, reason: CLOSE_REASONS[reason] });
@@ -237,8 +250,12 @@ client.on(Events.InteractionCreate, async (interaction) => {
     } catch {}
   } finally {
     if (locked) opening.delete(interaction.user.id);
+    if (closingId) closing.delete(closingId);
   }
 });
+
+// Sem isto, um erro de conexao derruba o processo inteiro.
+client.on(Events.Error, (e) => console.error("Erro do Discord:", e.message));
 
 client.login(TOKEN).catch((e) => {
   console.error("Falha login:", e.message);

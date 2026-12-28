@@ -63,7 +63,7 @@ test("formulario: quem quer camo ganha ticket, quem so ve preco e a equipe nao",
   const form = async (id, ...roles) => {
     const s = setup();
     const guild = s.guild;
-    guild.members = { fetch: async () => {} };
+    guild.members = { cache: new Collection(), fetch: async () => {} };
     guild.channels.fetch = async () => {};
     guild.invites = { fetch: async () => new Collection() };
     guild.fetchOnboarding = async () => ({ prompts: new Collection() });
