@@ -1,23 +1,35 @@
 // Visual dos tickets. Muita gente nunca comprou pelo Discord: uma pergunta por vez, e a resposta e um toque.
+import { fileURLToPath } from "node:url";
 import {
   ActionRowBuilder, ButtonBuilder, ButtonStyle, EmbedBuilder, StringSelectMenuBuilder,
 } from "discord.js";
-import { MODES, basesFor, fromZeroText, isArsenal, isPerWeapon, priceText } from "./prices.js";
+import { MODES, basesFor, bundleCamos, dmzDeal, fromZeroText, isArsenal, isPerWeapon, priceText } from "./prices.js";
 
 const PURPLE = 0x7c3aed;
+const slug = (name) => name.toLowerCase().replaceAll(" ", "-");
+const photos = (names) => names.map((name) => ({ attachment: fileURLToPath(new URL(`./images/${slug(name)}.jpg`, import.meta.url)), name: `${slug(name)}.jpg` }));
+export const PANEL_IMAGE = "attachment://todas.jpg";
+// As que ja entregamos em menos de 2 dias (ESTADO.md da central). Helio nao entra: demora mais.
+const FAST = ["Chiral", "Ripple Tide"];
 const TEXT = {
   br: {
     hello: (user) => `E aí, ${user}! Esse chat é só seu e da nossa equipe.`,
     ask: {
-      camo: ["Qual camo você quer?", "Escolhe na lista e o preço aparece na hora."],
-      package: ["Qual pacote você quer?", "Escolhe na lista e o preço aparece na hora."],
+      camo: ["Qual camo você quer?", "Toca em **Escolher camo** aqui embaixo e já vê o preço."],
+      package: ["Qual pacote você quer?", "Toca em **Escolher pacote** aqui embaixo e já vê o preço."],
       support: ["Qual é a sua dúvida?", "Escreve aqui que a equipe te responde."],
     },
     footer: "Nunca mande sua senha aqui.",
-    placeholder: "Toque para escolher",
-    packages: ["As 3 do DMZ", "As 3 do Multiplayer", "As 3 do Warzone", "Arsenal todo (Divergence)"],
+    placeholder: { camo: "Escolher camo", package: "Escolher pacote" },
+    packages: ["Pacote DMZ", "Pacote Multiplayer", "Pacote Warzone", "Divergence nas 33 armas"],
+    fast: "já entregamos em menos de 2 dias",
+    tryChiral: (price) => `Já viu a **Chiral**, do DMZ? Sai por ${price} e já entregamos em menos de 2 dias.`,
+    seeChiral: "Ver a Chiral",
+    tryBundle: ({ together, apart }) => `As três do DMZ juntas saem por **${together}**. Separadas, ${apart}.`,
+    seeBundle: "Quero as três",
+
     unsure: "Não sei ainda",
-    whichMode: "Tranquilo. O que você mais joga?",
+    whichMode: "Ou me diz: o que você mais joga?",
     modeList: (list) => `${list}\n\nQual você curtiu mais?`,
     needs: (bases) => `Esse valor é pra quem já tem ${bases}. Você já tem?`,
     article: "a ",
@@ -41,15 +53,21 @@ const TEXT = {
   en: {
     hello: (user) => `Hey ${user}! This chat is just you and our team.`,
     ask: {
-      camo: ["Which camo do you want?", "Pick one from the list and you'll see the price right away."],
-      package: ["Which bundle do you want?", "Pick one from the list and you'll see the price right away."],
+      camo: ["Which camo do you want?", "Tap **Choose a camo** below to see the price."],
+      package: ["Which bundle do you want?", "Tap **Choose a bundle** below to see the price."],
       support: ["What's your question?", "Type it here and the team will answer you."],
     },
     footer: "Never send your password here.",
-    placeholder: "Tap to pick",
-    packages: ["All 3 DMZ camos", "All 3 Multiplayer camos", "All 3 Warzone camos", "Whole arsenal (Divergence)"],
+    placeholder: { camo: "Choose a camo", package: "Choose a bundle" },
+    packages: ["DMZ Bundle", "Multiplayer Bundle", "Warzone Bundle", "Divergence on all 33 weapons"],
+    fast: "we've done it in under 2 days",
+    tryChiral: (price) => `Seen **Chiral**, from DMZ? It's ${price}, and we've done it in under 2 days.`,
+    seeChiral: "Show me Chiral",
+    tryBundle: ({ together, apart }) => `All three DMZ camos together are **${together}**. Separately, ${apart}.`,
+    seeBundle: "I want all three",
+
     unsure: "Not sure yet",
-    whichMode: "No worries. What do you play most?",
+    whichMode: "Or tell us: what do you play most?",
     modeList: (list) => `${list}\n\nWhich one do you like best?`,
     needs: (bases) => `That's the price if you already have ${bases}. Do you?`,
     article: "",
@@ -72,25 +90,30 @@ const TEXT = {
   },
 };
 
-const CAMOS = [...Object.values(MODES).flat(), "Gold", "Platinum", "Harmonic Break", "Pyroclast"];
+// DMZ primeiro: e o que entregamos mais rapido e muita gente nem conhece.
+const MODE_ORDER = ["DMZ", "Multiplayer", "Warzone"];
+const CAMOS = [...MODE_ORDER.flatMap((m) => MODES[m]), "Gold", "Platinum", "Harmonic Break", "Pyroclast"];
 
 export const CLOSE_REASONS = { delivered: "Entregue", price: "Achou caro", ghost: "Sumiu", platform: "Plataforma", other: "Outro" };
 
 const buttons = (...list) => new ActionRowBuilder().addComponents(list.map(([id, label, style = ButtonStyle.Secondary]) => new ButtonBuilder().setCustomId(id).setLabel(label).setStyle(style)));
 
-export function ticketMessage({ type, userId, lang }) {
+export function ticketMessage({ type, userId, lang, emojis = {} }) {
   const text = TEXT[lang];
   const [title, description] = text.ask[type];
   const embed = new EmbedBuilder().setColor(PURPLE).setTitle(title).setDescription(description).setFooter({ text: text.footer });
   const team = buttons(["ticketteam", "Equipe • Staff"]);
   const names = type === "camo" ? CAMOS : text.packages;
-  const menu = new StringSelectMenuBuilder().setCustomId(`ticketpick:${lang}`).setPlaceholder(text.placeholder)
+  const menu = new StringSelectMenuBuilder().setCustomId(`ticketpick:${lang}`).setPlaceholder(text.placeholder[type] ?? "-")
     .addOptions([...names, text.unsure].map((name) => {
-      const price = priceText(name, lang);
-      return { label: name, value: name, ...(price && { description: price }) };
+      const mode = MODE_ORDER.find((m) => MODES[m].includes(name));
+      const description = [mode, bundleCamos(name).join(", "), priceText(name, lang), FAST.includes(name) && text.fast].filter(Boolean).join(" · ");
+      const emoji = emojis[slug(bundleCamos(name)[0] || (isArsenal(name) ? "Divergence" : name))];
+      return { label: name, value: name, ...(description && { description }), ...(emoji && { emoji: { id: emoji } }) };
     }));
+  if (type !== "support") embed.setImage(PANEL_IMAGE);
   return {
-    content: text.hello(`<@${userId}>`), embeds: [embed],
+    content: text.hello(`<@${userId}>`), embeds: [embed], files: type === "support" ? [] : photos(["todas"]),
     components: type === "support" ? [team] : [new ActionRowBuilder().addComponents(menu), team],
   };
 }
@@ -100,18 +123,33 @@ export const teamMenu = (messageId, channelId, claimed) => buttons(
   ...(claimed ? [] : [[`ticketclaim:${messageId}`, "Assumir", ButtonStyle.Primary]]), [`ticketclose:${channelId}`, "Fechar"],
 );
 
+const see = (lang, name, label) => buttons([`ticketsee:${lang}:${name}`, label]);
+
 export function pickReply({ lang, name, proofsUrl }) {
-  const text = TEXT[lang];
-  if (name === text.unsure) return { content: text.whichMode, components: [buttons(...Object.keys(MODES).map((m) => [`ticketmode:${lang}:${m}`, m]))] };
-  const price = priceText(name, lang), title = `**${name}: ${price}**`;
-  if (name === "Pyroclast") return { content: text.onRequest(name) };
-  if (isPerWeapon(name)) return { content: `${title}\n${text.weapons}` };
-  if (isArsenal(name)) return { content: `${title}\n${text.arsenal}` };
+  const text = TEXT[lang], chiral = text.tryChiral(priceText("Chiral", lang));
+  if (name === text.unsure) {
+    return {
+      content: `${chiral}\n${text.whichMode}`, files: photos(["Chiral"]),
+      components: [see(lang, "Chiral", text.seeChiral), buttons(...MODE_ORDER.map((m) => [`ticketmode:${lang}:${m}`, m]))],
+    };
+  }
+  const camos = bundleCamos(name), price = priceText(name, lang), title = `**${name}: ${price}**`;
+  const files = photos(camos.length ? camos : [isArsenal(name) ? "Divergence" : name]);
+  if (name === "Pyroclast") return { content: text.onRequest(name), files };
+  if (isPerWeapon(name)) return { content: `${title}\n${text.weapons}`, files };
+  if (isArsenal(name)) return { content: `${title}\n${text.arsenal}`, files };
+  if (!price) return { content: `**${name}**\n${text.noPrice}`, files };
   const bases = new Intl.ListFormat(lang === "br" ? "pt-BR" : "en").format(basesFor(name).map((b) => text.article + b));
-  if (!price) return { content: `**${name}**\n${text.noPrice}` };
   const row = buttons(...Object.entries(text.answers).map(([key, label]) => [`ticketbase:${lang}:${key}:${name}`, label, key === "yes" ? ButtonStyle.Primary : undefined]));
   if (proofsUrl) row.addComponents(new ButtonBuilder().setStyle(ButtonStyle.Link).setLabel(text.proofs).setURL(proofsUrl));
-  return { content: `${title}\n${text.needs(bases)}`, components: [row] };
+  // Uma sugestao so: quem ja olha o DMZ ve o pacote, quem olha outro modo conhece a Chiral.
+  const deal = MODES.DMZ.includes(name) && dmzDeal(lang);
+  const extra = deal ? [text.tryBundle(deal), see(lang, text.packages[0], text.seeBundle)]
+    : camos.length || MODES.DMZ.includes(name) ? null : [chiral, see(lang, "Chiral", text.seeChiral)];
+  return {
+    content: `${title}\n${text.needs(bases)}${extra ? `\n\n${extra[0]}` : ""}`, files,
+    components: extra ? [row, extra[1]] : [row],
+  };
 }
 
 export function modeReply({ lang, mode }) {

@@ -11,10 +11,10 @@ const DIVERGENCE = ["1.199", 235, 235];
 const PER_WEAPON = { Gold: ["45", 9, 9], Platinum: ["20", 4, 4], "Harmonic Break": ["15", 3, 3] };
 // Opcao do menu de pacotes -> modo. So o DMZ tem preco de pacote, os outros somam.
 const BUNDLES = {
-  "As 3 do DMZ": "DMZ", "As 3 do Multiplayer": "Multiplayer", "As 3 do Warzone": "Warzone",
-  "All 3 DMZ camos": "DMZ", "All 3 Multiplayer camos": "Multiplayer", "All 3 Warzone camos": "Warzone",
+  "Pacote DMZ": "DMZ", "Pacote Multiplayer": "Multiplayer", "Pacote Warzone": "Warzone",
+  "DMZ Bundle": "DMZ", "Multiplayer Bundle": "Multiplayer", "Warzone Bundle": "Warzone",
 };
-const ARSENAL = ["Arsenal todo (Divergence)", "Whole arsenal (Divergence)"];
+const ARSENAL = ["Divergence nas 33 armas", "Divergence on all 33 weapons"];
 const FOUNDERS_END = Date.parse("2027-01-06T00:00:00-03:00"); // o dia 05 ainda vale
 
 // Valor em numero, ou null quando e sob consulta.
@@ -27,6 +27,14 @@ function value(name, lang, now) {
   if (mode && mode !== "DMZ") return sum(MODES[mode], lang, now);
   const price = PRICES[name] || PER_WEAPON[name] || (mode && DMZ_TRIO) || (ARSENAL.includes(name) && DIVERGENCE);
   return price ? amount(price, lang, now) : null;
+}
+
+export const bundleCamos = (name) => MODES[BUNDLES[name]] || [];
+
+// Quanto custam as tres do DMZ juntas e separadas, ou null quando o pacote esta sob consulta.
+export function dmzDeal(lang, now = Date.now()) {
+  const together = amount(DMZ_TRIO, lang, now);
+  return together && { together: money(together, lang), apart: money(sum(MODES.DMZ, lang, now), lang) };
 }
 
 export const isPerWeapon = (name) => name in PER_WEAPON;

@@ -9,7 +9,7 @@ import {
   Client, GatewayIntentBits, EmbedBuilder,
   ChannelType, PermissionFlagsBits, Events,
 } from "discord.js";
-import { ticketMessage, teamMenu, closeMenu, reviewInvite, pickReply, modeReply, baseReply, componentsWithout, CLOSE_REASONS } from "./ticket-ui.js";
+import { ticketMessage, teamMenu, closeMenu, reviewInvite, PANEL_IMAGE, pickReply, modeReply, baseReply, componentsWithout, CLOSE_REASONS } from "./ticket-ui.js";
 import { saveTicket } from "./transcript.js";
 import { parseTicket, startAnalytics } from "./analytics.js";
 import { startFollowUp } from "./follow-up.js";
@@ -80,6 +80,9 @@ const ticketOf = (guild, category, userId) => guild.channels.cache.find(
   (c) => c.isTextBased() && c.parentId === category.id && parseTicket(c.topic)?.userId === userId,
 );
 
+// Miniaturas do menu, enviadas uma vez por upload-emojis.mjs. Sem elas o menu funciona igual, so sem foto.
+let camoEmojis = {};
+
 async function createTicket(guild, category, user, { type, lang, auto = false }) {
   const prefix = { camo: "🎨", package: "✨", support: "❓" }[type] || "🎨";
   const cleanName = user.username.toLowerCase().replace(/[^a-z0-9-]/g, "").slice(0, 24) || "cliente";
@@ -97,7 +100,7 @@ async function createTicket(guild, category, user, { type, lang, auto = false })
       ...roleIds(STAFF_ROLE_NAMES).map((id) => ({ id, allow: [ViewChannel, SendMessages, ReadMessageHistory] })),
     ],
   });
-  const message = ticketMessage({ type, userId: user.id, lang });
+  const message = ticketMessage({ type, userId: user.id, lang, emojis: camoEmojis });
   const teamIds = roleIds(TICKET_PING_ROLE_NAMES);
   try {
     await channel.send({
@@ -138,6 +141,9 @@ client.once(Events.ClientReady, async (readyClient) => {
   console.log(`Online como ${readyClient.user.tag}`);
   try {
     readyClient.user.setActivity("MW4 camo progress", { type: 3 }); // Watching
+    camoEmojis = await readyClient.application?.emojis.fetch()
+      .then((all) => Object.fromEntries(all.map((e) => [e.name.replaceAll("_", "-"), e.id])))
+      .catch((e) => { console.error("Falha ao ler as miniaturas:", e.message); }) ?? {};
     const guild = await readyClient.guilds.fetch(GUILD_ID).catch(() => null);
     if (guild) {
       await guild.channels.fetch().catch(() => {});
@@ -176,6 +182,7 @@ client.on(Events.InteractionCreate, async (interaction) => {
       const messageId = customId.split(":")[1];
       const message = messageId ? await interaction.channel.messages.fetch(messageId) : interaction.message;
       const embed = EmbedBuilder.from(message.embeds[0]);
+      if (embed.data.image) embed.setImage(PANEL_IMAGE); // com o link do CDN, a foto apareceria duas vezes
       if (!message.embeds[0].fields?.length) embed.addFields({ name: "Quem está te atendendo • Handled by", value: `<@${interaction.user.id}>` });
       if (!messageId) {
         await interaction.update({ embeds: [embed], components: componentsWithout(message, "ticketclaim") });
@@ -187,15 +194,17 @@ client.on(Events.InteractionCreate, async (interaction) => {
     }
 
     // ===== Cliente responde: camo, modo ou base =====
-    const step = ["ticketpick:", "ticketmode:", "ticketbase:"].find((p) => customId.startsWith(p));
+    const step = ["ticketpick:", "ticketsee:", "ticketmode:", "ticketbase:"].find((p) => customId.startsWith(p));
     if (step) {
       if (parseTicket(interaction.channel.topic)?.userId !== interaction.user.id) {
         await interaction.reply({ content: "Só o cliente escolhe aqui • Only the customer can pick here", flags: MessageFlags.Ephemeral });
         return;
       }
       const [, lang, choice, name] = customId.split(":");
+      const proofsUrl = findChannel(guild, "📸・proofs")?.url;
       const reply = {
-        "ticketpick:": () => pickReply({ lang, name: interaction.values[0], proofsUrl: findChannel(guild, "📸・proofs")?.url }),
+        "ticketpick:": () => pickReply({ lang, name: interaction.values[0], proofsUrl }),
+        "ticketsee:": () => pickReply({ lang, name: choice, proofsUrl }),
         "ticketmode:": () => modeReply({ lang, mode: choice }),
         "ticketbase:": () => baseReply({ lang, answer: choice, name, roleNames: interaction.member.roles.cache.map((r) => r.name) }),
       }[step]();
