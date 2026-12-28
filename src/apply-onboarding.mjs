@@ -27,7 +27,7 @@ const need = (name) => { const c = channel(name); if (!c) throw new Error(`canal
 const roleByName = (name) => roles.find((r) => r.name === name);
 
 // 1. cargos das perguntas
-const NEW_ROLES = ["src・TikTok", "src・YouTube", "src・Instagram", "src・X", "src・Other", "want・Single camo", "want・Camo bundle", "want・Checking prices"];
+const NEW_ROLES = ["src・TikTok", "src・YouTube", "src・Instagram", "src・X", "src・Other", "want・Single camo", "want・Camo bundle", "want・Checking prices", "want・Booster"];
 for (const name of NEW_ROLES) {
   if (roleByName(name)) continue;
   const role = await step(`criar cargo ${name}`, () => rest.post(Routes.guildRoles(G), { body: { name, permissions: "0", mentionable: false, hoist: false } }));
@@ -38,6 +38,7 @@ for (const name of NEW_ROLES) {
 const role = (name) => { const r = roleByName(name); if (!r) throw new Error(`cargo nao achado: ${name}`); return r.id; };
 const option = (title, roleNames, channelNames = [], description) => ({ title, description, role_ids: roleNames.map(role), channel_ids: channelNames.map((n) => need(n).id) });
 const prompt = (i, title, required, options) => ({ id: String(i), type: 0, title, single_select: true, required, in_onboarding: true, options });
+const CHAT = "Abrimos um chat só seu com a equipe • We open a private chat with our team";
 const body = {
   enabled: true,
   mode: 0,
@@ -50,9 +51,10 @@ const body = {
     prompt(1, "Plataforma • Platform", true, [option("PlayStation", ["🎮・PlayStation"]), option("PC", ["💻・PC"]), option("Xbox", ["🟢・Xbox"])]),
     prompt(2, "Como você achou a gente? • How did you find us?", false, ["TikTok", "YouTube", "Instagram", "X", "Other"].map((n) => option(n === "Other" ? "Outro • Other" : n, [`src・${n}`]))),
     prompt(3, "O que você procura? • What are you looking for?", false, [
-      option("Uma camo • Single camo", ["want・Single camo"]),
-      option("Pacote • Bundle", ["want・Camo bundle"]),
+      option("Uma camo • Single camo", ["want・Single camo"], [], CHAT),
+      option("Pacote • Bundle", ["want・Camo bundle"], [], CHAT),
       option("Só vendo preços • Just checking prices", ["want・Checking prices"]),
+      option("Quero ser booster • Become a booster", ["want・Booster"], [], "Jogar pela Horizon, quando abrir vaga • Play for Horizon when a spot opens"),
     ]),
   ],
 };

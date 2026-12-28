@@ -79,9 +79,10 @@ test("formulario: quem quer camo ganha ticket, quem so ve preco e a equipe nao",
     return s;
   };
   // Juntos: cada um espera 3 s pelos cargos.
-  const [pt, en, looking, staff] = await Promise.all([
+  const [pt, en, looking, staff, booster] = await Promise.all([
     form("1", "🇧🇷・Brasil", "want・Camo bundle"), form("2", "🇺🇸・English", "want・Single camo"),
     form("3", "🇧🇷・Brasil", "want・Checking prices"), form("4", "want・Single camo", "Support"),
+    form("5", "🇧🇷・Brasil", "want・Booster"),
   ]);
   assert.equal(pt.tickets()[0].topic, "user:1 type:package auto");
   assert.match(pt.sent[0].embeds.at(-1).data.title, /Qual pacote/);
@@ -89,6 +90,7 @@ test("formulario: quem quer camo ganha ticket, quem so ve preco e a equipe nao",
   assert.match(en.sent[0].embeds.at(-1).data.title, /Which camo/);
   assert.equal(looking.tickets().length, 0);
   assert.equal(staff.tickets().length, 0);
+  assert.equal(booster.tickets().length, 0);
 });
 
 // Mensagem como o Discord devolve: componentes com customId e toJSON.
