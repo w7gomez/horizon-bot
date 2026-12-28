@@ -7,8 +7,8 @@ import { parseTicket } from "../src/analytics.js";
 test("ticket abre no idioma do canal e nunca promete acesso sem senha", () => {
   const text = (type, lang) => JSON.stringify(ticketMessage({ type, userId: "1", channelId: "2", lang }).embeds[0].toJSON());
   assert.match(text("camo", "br"), /Qual camo/);
-  assert.match(text("package", "en"), /Which camo/);
-  assert.match(text("support", "en"), /what you need/);
+  assert.match(text("package", "en"), /Which bundle/);
+  assert.match(text("support", "en"), /your question/);
   for (const type of ["camo", "support"]) for (const lang of ["br", "en"]) assert.doesNotMatch(text(type, lang), /sem senha|no password/);
   closeMenu("2").toJSON();
   reviewInvite("https://discord.com/x").components[0].toJSON();

@@ -41,11 +41,11 @@ test("clique duplo abre um ticket so, no idioma do canal", async () => {
   await s.settle();
   assert.equal(s.tickets().length, 1);
   assert.equal(s.tickets()[0].topic, "user:1 type:camo");
-  assert.match(s.sent[0].embeds[0].data.description, /Which camo/);
+  assert.match(s.sent[0].embeds[0].data.title, /Which camo/);
   s.click("🇧🇷・ticket");
   await s.settle();
   assert.equal(s.tickets().length, 1);
-  assert.match(s.replies.at(-1), /já tem um ticket/);
+  assert.match(s.replies.at(-1), /já está aberto/);
 });
 
 test("se o Discord falhar, a pessoa consegue tentar de novo", async () => {
@@ -56,7 +56,7 @@ test("se o Discord falhar, a pessoa consegue tentar de novo", async () => {
   s.click("🇧🇷・ticket");
   await s.settle();
   assert.equal(s.tickets().length, 1);
-  assert.match(s.sent[0].embeds[0].data.description, /Qual camo/);
+  assert.match(s.sent[0].embeds[0].data.title, /Qual camo/);
 });
 
 test("formulario: quem quer camo ganha ticket, quem so ve preco e a equipe nao", async () => {
@@ -84,7 +84,7 @@ test("formulario: quem quer camo ganha ticket, quem so ve preco e a equipe nao",
     form("3", "🇧🇷・Brasil", "want・Checking prices"), form("4", "want・Single camo", "Support"),
   ]);
   assert.equal(pt.tickets()[0].topic, "user:1 type:package auto");
-  assert.match(pt.sent[0].embeds[0].data.title, /Quais camos/);
+  assert.match(pt.sent[0].embeds[0].data.title, /Qual pacote/);
   assert.match(pt.sent[0].content, /^E aí, <@1>/);
   assert.match(en.sent[0].embeds[0].data.title, /Which camo/);
   assert.equal(looking.tickets().length, 0);
@@ -114,22 +114,51 @@ test("so o cliente escolhe na lista; o menu some e os botoes da equipe ficam", a
   assert.match(s.replies.at(-1), /Só o cliente/);
   pick("1", "Chiral");
   await s.settle();
-  assert.deepEqual(ids(updates[0].components), ["ticketclaim", `ticketclose:${s.tickets()[0].id}`]);
-  assert.match(s.replies.at(-1), /Anotado: \*\*Chiral\*\*, R\$ 449/);
+  assert.deepEqual(ids(updates[0].components), ["ticketteam"]);
+  assert.match(s.replies.at(-1).content, /\*\*Chiral: R\$ 449\*\*/);
   pick("1", "Não sei ainda");
   await s.settle();
-  assert.match(s.replies.at(-1), /ajuda a escolher/);
+  assert.match(s.replies.at(-1).content, /mais joga/);
 });
 
-test("assumir o ticket tira so o botao de assumir", async () => {
+test("cliente responde a base no botao e recebe o total", async () => {
   const s = setup();
   s.click("🇧🇷・ticket");
   await s.settle();
+  const { pickReply } = await import("../src/ticket-ui.js");
+  const message = live({ embeds: [], components: pickReply({ lang: "br", name: "Chiral", proofsUrl: "https://discord.com/x" }).components });
   const updates = [];
   client.emit(Events.InteractionCreate, {
-    customId: "ticketclaim", guild: s.guild, user: { id: "7" }, member: { roles: { cache: new Collection([["r", { name: "Support" }]]) } },
-    message: live(s.sent[0]), isButton: () => true, isStringSelectMenu: () => false, update: async (m) => updates.push(m),
+    customId: "ticketbase:br:no:Chiral", guild: s.guild, channel: s.tickets()[0], user: { id: "1" }, message,
+    member: { roles: { cache: new Collection([["p", { name: "🎮・PlayStation" }]]) } },
+    isButton: () => true, isStringSelectMenu: () => false, update: async (m) => updates.push(m), followUp: async (m) => s.replies.push(m), reply: async (m) => s.replies.push(m.content),
   });
   await s.settle();
-  assert.deepEqual(ids(updates[0].components), ["ticketpick:br", `ticketclose:${s.tickets()[0].id}`]);
+  assert.equal(updates[0].components[0].components.length, 1); // so o link das entregas fica
+  assert.match(s.replies.at(-1), /R\$ 1\.648[\s\S]*QR Code/);
+});
+
+test("equipe assume pelo botao dela, e o cliente nao abre esse menu", async () => {
+  const s = setup();
+  s.click("🇧🇷・ticket");
+  await s.settle();
+  const edits = [], opening = { ...live(s.sent[0]), id: "m1", edit: async (m) => edits.push(m) };
+  const channel = { ...s.tickets()[0], messages: { fetch: async (id) => (id === "m1" ? opening : null) } };
+  const updates = [];
+  const press = async (customId, role) => {
+    client.emit(Events.InteractionCreate, {
+      customId, guild: s.guild, channel, user: { id: "7" }, member: { roles: { cache: new Collection([["r", { name: role }]]) } }, message: opening,
+      isButton: () => true, isStringSelectMenu: () => false, reply: async (m) => s.replies.push(m), update: async (m) => updates.push(m),
+    });
+    await s.settle();
+  };
+  await press("ticketteam", "Member");
+  assert.equal(s.replies.at(-1).components, undefined);
+  await press("ticketclaim:m1", "Member");
+  assert.equal(edits.length, 0);
+  await press("ticketteam", "Support");
+  assert.deepEqual(ids(s.replies.at(-1).components.map((r) => r.toJSON())), ["ticketclaim:m1", `ticketclose:${channel.id}`]);
+  await press("ticketclaim:m1", "Support");
+  assert.equal(edits[0].embeds[0].data.fields[0].value, "<@7>");
+  assert.deepEqual(ids(updates[0].components.map((r) => r.toJSON())), [`ticketclose:${channel.id}`]);
 });

@@ -9,7 +9,7 @@ import {
   Client, GatewayIntentBits, EmbedBuilder,
   ChannelType, PermissionFlagsBits, Events,
 } from "discord.js";
-import { ticketMessage, closeMenu, reviewInvite, pickReply, componentsWithout, CLOSE_REASONS } from "./ticket-ui.js";
+import { ticketMessage, teamMenu, closeMenu, reviewInvite, pickReply, modeReply, baseReply, componentsWithout, CLOSE_REASONS } from "./ticket-ui.js";
 import { saveTicket } from "./transcript.js";
 import { parseTicket, startAnalytics } from "./analytics.js";
 import { startFollowUp } from "./follow-up.js";
@@ -97,7 +97,7 @@ async function createTicket(guild, category, user, { type, lang, auto = false })
       ...roleIds(STAFF_ROLE_NAMES).map((id) => ({ id, allow: [ViewChannel, SendMessages, ReadMessageHistory] })),
     ],
   });
-  const message = ticketMessage({ type, userId: user.id, channelId: channel.id, lang, auto });
+  const message = ticketMessage({ type, userId: user.id, lang });
   const teamIds = roleIds(TICKET_PING_ROLE_NAMES);
   try {
     await channel.send({
@@ -156,27 +156,51 @@ client.on(Events.InteractionCreate, async (interaction) => {
   let locked = false, closingId = null;
 
   try {
-    // ===== Staff assume o ticket =====
-    if (customId === "ticketclaim") {
+    // ===== Acoes da equipe =====
+    if (customId === "ticketteam") {
+      if (!isStaff(interaction)) {
+        await interaction.reply({ content: "Esse botão é da equipe • This button is for staff", flags: MessageFlags.Ephemeral });
+        return;
+      }
+      const claimed = Boolean(interaction.message.embeds[0]?.fields?.length);
+      await interaction.reply({ components: [teamMenu(interaction.message.id, interaction.channel.id, claimed)], flags: MessageFlags.Ephemeral });
+      return;
+    }
+
+    // Sem id: botao dos tickets abertos antes de 28/12, que fica na propria mensagem.
+    if (customId === "ticketclaim" || customId.startsWith("ticketclaim:")) {
       if (!isStaff(interaction)) {
         await interaction.reply({ content: "Só a equipe • Staff only", flags: MessageFlags.Ephemeral });
         return;
       }
-      const embed = EmbedBuilder.from(interaction.message.embeds[0]);
-      embed.addFields({ name: "Atendido por • Handled by", value: `<@${interaction.user.id}>` });
-      await interaction.update({ embeds: [embed], components: componentsWithout(interaction.message, "ticketclaim") });
+      const messageId = customId.split(":")[1];
+      const message = messageId ? await interaction.channel.messages.fetch(messageId) : interaction.message;
+      const embed = EmbedBuilder.from(message.embeds[0]);
+      if (!message.embeds[0].fields?.length) embed.addFields({ name: "Quem está te atendendo • Handled by", value: `<@${interaction.user.id}>` });
+      if (!messageId) {
+        await interaction.update({ embeds: [embed], components: componentsWithout(message, "ticketclaim") });
+        return;
+      }
+      await message.edit({ embeds: [embed] });
+      await interaction.update({ components: [teamMenu(messageId, interaction.channel.id, true)] });
       return;
     }
 
-    // ===== Cliente escolhe a camo na lista =====
-    if (interaction.isStringSelectMenu() && customId.startsWith("ticketpick:")) {
+    // ===== Cliente responde: camo, modo ou base =====
+    const step = ["ticketpick:", "ticketmode:", "ticketbase:"].find((p) => customId.startsWith(p));
+    if (step) {
       if (parseTicket(interaction.channel.topic)?.userId !== interaction.user.id) {
         await interaction.reply({ content: "Só o cliente escolhe aqui • Only the customer can pick here", flags: MessageFlags.Ephemeral });
         return;
       }
-      await interaction.update({ components: componentsWithout(interaction.message, "ticketpick:") });
-      const proofs = findChannel(guild, "📸・proofs");
-      await interaction.followUp(pickReply({ lang: customId.split(":")[1], name: interaction.values[0], proofs: proofs ? `<#${proofs.id}>` : "" }));
+      const [, lang, choice, name] = customId.split(":");
+      const reply = {
+        "ticketpick:": () => pickReply({ lang, name: interaction.values[0], proofsUrl: findChannel(guild, "📸・proofs")?.url }),
+        "ticketmode:": () => modeReply({ lang, mode: choice }),
+        "ticketbase:": () => baseReply({ lang, answer: choice, name, roleNames: interaction.member.roles.cache.map((r) => r.name) }),
+      }[step]();
+      await interaction.update({ components: componentsWithout(interaction.message, step) });
+      await interaction.followUp(reply);
       return;
     }
 
@@ -190,12 +214,12 @@ client.on(Events.InteractionCreate, async (interaction) => {
       const category = await ensureOrdersCategory(guild);
       const existing = ticketOf(guild, category, interaction.user.id);
       if (existing) {
-        await interaction.editReply(`Você já tem um ticket aberto • You already have an open ticket: ${botChannelMention(existing)}`);
+        await interaction.editReply(`Seu chat já está aberto aqui • Your chat is already open here: ${botChannelMention(existing)}`);
         return;
       }
       const lang = interaction.channel.name.startsWith("🇺🇸") ? "en" : "br";
       const channel = await createTicket(guild, category, interaction.user, { type, lang });
-      await interaction.editReply(`Ticket criado • Ticket created: ${botChannelMention(channel)}`);
+      await interaction.editReply(lang === "en" ? `Your chat is ready, tap here: ${botChannelMention(channel)}` : `Seu chat está pronto, toca aqui: ${botChannelMention(channel)}`);
       return;
     }
 

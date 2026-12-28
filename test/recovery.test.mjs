@@ -59,7 +59,7 @@ test("se a primeira mensagem falhar, o canal vazio some e o cliente consegue ten
   assert.equal(s.tickets().length, 0);
   click(); await wait(30);
   assert.equal(s.tickets().length, 1);
-  assert.match(replies.at(-1), /Ticket criado/);
+  assert.match(replies.at(-1), /chat está pronto/);
 });
 
 // Analytics com um cliente proprio: o "ready" so vale uma vez por processo.

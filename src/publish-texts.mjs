@@ -90,7 +90,7 @@ prices(BR, ["1583523309662765146", "1583523314603659484", "1583523319485964380",
     "**Harmonic Break**\nR$ 15 por arma\nPede Platinum no arsenal todo",
     "**Divergence**\nR$ 1.199, arsenal todo",
     "**Pyroclast**\nSob consulta",
-  ], ["Detalhes", "Abrir ticket", "Entregas", "Base e prestígio"]);
+  ], ["Detalhes", "Pedir minha camo", "Entregas", "Base e prestígio"]);
 prices(EN, ["1586477482339598461", "1586477483975508109", "1586477485573284034", "1586477486647156810", "1586477487611838566"],
   ["Prices", `PlayStation, PC and Xbox. PayPal or card.\nWhat you already unlocked comes off the price.\nFast delivery: we've finished Chiral and Ripple Tide in under 2 days each. Your delivery time comes with your quote.${REGULAR ? "" : "\nFounders price until January 5. Regular price after that."}`],
   "All three", [
@@ -99,7 +99,7 @@ prices(EN, ["1586477482339598461", "1586477483975508109", "1586477485573284034",
     "**Harmonic Break**\nUS$ 3 per weapon\nNeeds Platinum on the whole arsenal",
     "**Divergence**\nUS$ 235, whole arsenal",
     "**Pyroclast**\nOn request",
-  ], ["Details", "Open a ticket", "Proofs", "Base and prestige"]);
+  ], ["Details", "Order my camo", "Proofs", "Base and prestige"]);
 
 // ---------- how-it-works ----------
 const embed = (title, description) => ({ title, color: COLOR, description });
@@ -117,7 +117,7 @@ edit("como-funciona", BR.how, "1583519462571638939", {
 **5. A gente joga.** Na entrega você recebe prints ou vídeo.
 
 Jogado na mão, na sua conta. Entrega rápida: Chiral e Ripple Tide já saíram em menos de 2 dias.`)],
-  components: [row(link("Preços", BR.prices), link("Abrir ticket", BR.ticket), link("Entregas", PROOFS))],
+  components: [row(link("Preços", BR.prices), link("Pedir minha camo", BR.ticket), link("Entregas", PROOFS))],
 });
 edit("how-it-works", EN.how, "1586477478652809331", {
   image: "banner-horizon.png", embedImage: 0,
@@ -133,7 +133,7 @@ edit("how-it-works", EN.how, "1586477478652809331", {
 **5. We play.** At delivery you get screenshots or video.
 
 Played by hand, on your account. Fast delivery: we've finished Chiral and Ripple Tide in under 2 days each.`)],
-  components: [row(link("Prices", EN.prices), link("Open a ticket", EN.ticket), link("Proofs", PROOFS))],
+  components: [row(link("Prices", EN.prices), link("Order my camo", EN.ticket), link("Proofs", PROOFS))],
 });
 const [AX, GZ, VG] = ["<@519200651172118531>", "<@1105526635219927070>", "<@789842067638452276>"];
 edit("equipe br", BR.how, "1584994508419104869", {
@@ -173,13 +173,13 @@ Top 250 once, ex-pro Warzone`), embed("Why Horizon", `• PlayStation, PC and Xb
 const button = (label, custom_id, style) => ({ type: 2, style, label, custom_id });
 edit("painel do ticket br", BR.ticket, "1583520902660890717", {
   image: "banner-horizon.png", embedImage: 0,
-  embeds: [embed("Abrir ticket", "Clique e o ticket abre na hora, sem formulário. Você conta o que quer e a gente responde com o preço e o prazo.\n\nO orçamento é grátis e não obriga a comprar. Pagamento só dentro do ticket.")],
-  components: [row(button("Uma camo", "ticket:camo", 1), button("Pacote", "ticket:package", 2), button("Suporte", "ticket:support", 2))],
+  embeds: [embed("Quer uma camo? Pede aqui", "Toque no botão e abre um chat só seu com a nossa equipe.\nVocê escolhe a camo e vê o preço na hora.")],
+  components: [row(button("Quero uma camo", "ticket:camo", 1), button("Quero um pacote", "ticket:package", 2), button("Tenho uma dúvida", "ticket:support", 2))],
 });
 edit("painel do ticket en", EN.ticket, "1586477492317982952", {
   image: "banner-horizon.png", embedImage: 0,
-  embeds: [embed("Open a ticket", "Click and your ticket opens right away, no form. Tell us what you want and we reply with the price and delivery time.\n\nThe quote is free, with no obligation to buy. You pay only inside the ticket.")],
-  components: [row(button("Single camo", "ticket:camo", 1), button("Bundle", "ticket:package", 2), button("Support", "ticket:support", 2))],
+  embeds: [embed("Want a camo? Order here", "Tap a button and a private chat with our team opens.\nPick your camo and see the price right away.")],
+  components: [row(button("I want a camo", "ticket:camo", 1), button("I want a bundle", "ticket:package", 2), button("I have a question", "ticket:support", 2))],
 });
 edit("topo do proofs", PROOFS, "1584990879699968161", {
   image: "banner-horizon.png", embedImage: 0,
