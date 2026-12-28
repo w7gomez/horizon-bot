@@ -41,7 +41,7 @@ const prompt = (i, title, required, options) => ({ id: String(i), type: 0, title
 const body = {
   enabled: true,
   mode: 0,
-  default_channel_ids: ["🇧🇷・regras", "🇺🇸・rules", "🇧🇷・como-funciona", "🇺🇸・how-it-works", "🇧🇷・preços", "🇺🇸・prices", "📸・proofs", "🇧🇷・ticket", "🇺🇸・ticket", "🎨・warzone", "🎨・multiplayer", "🎨・dmz", "✨・base-and-prestige", "📢・announcements", "⭐・reviews", "🎬・show-your-camo", "🎯・loadouts", "👥・lfg", "💬・questions"].map((n) => need(n).id),
+  default_channel_ids: ["🇧🇷・regras", "🇺🇸・rules", "🇧🇷・como-funciona", "🇺🇸・how-it-works", "🇧🇷・preços", "🇺🇸・prices", "📸・proofs", "🇧🇷・peça-sua-camo", "🇺🇸・order-your-camo", "🎨・warzone", "🎨・multiplayer", "🎨・dmz", "✨・base-and-prestige", "📢・announcements", "⭐・reviews", "🎬・show-your-camo", "🎯・loadouts", "👥・lfg", "💬・questions"].map((n) => need(n).id),
   prompts: [
     prompt(0, "Idioma • Language", true, [
       option("Português", ["🇧🇷・Brasil", "✅・Verified"], ["🇧🇷・chat-br", "🇧🇷・faq"]),
