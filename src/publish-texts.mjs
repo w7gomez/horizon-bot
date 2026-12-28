@@ -7,6 +7,8 @@ import { PRICES, DMZ_TRIO } from "./prices.js";
 
 const DRY = process.argv.includes("--dry-run");
 const REGULAR = process.argv.includes("--regular");
+// --only=painel: publica so as mensagens com esse trecho no nome.
+const ONLY = process.argv.find((x) => x.startsWith("--only="))?.slice(7);
 
 const env = Object.fromEntries(readFileSync(new URL("../../.env", import.meta.url), "utf8")
   .split(/\r?\n/).map((l) => l.match(/^\s*(\w+)\s*=\s*["']?(.+?)["']?\s*$/)).filter(Boolean).map((m) => [m[1], m[2]]));
@@ -268,10 +270,12 @@ const channelId = (key) => {
 };
 const clean = ({ title, description, color, fields, footer }) => ({ title, description, color, fields, footer: footer && { text: footer.text } });
 
+const chosen = edits.filter((e) => !ONLY || e.label.includes(ONLY));
+if (!chosen.length) throw new Error(`nada com "${ONLY}" no nome`);
 // Primeiro monta tudo, depois publica: se um trecho nao bater, nada vai pela metade.
-const live = await Promise.all(edits.map((e) => rest.get(Routes.channelMessage(channelId(e.channel), e.message))));
+const live = await Promise.all(chosen.map((e) => rest.get(Routes.channelMessage(channelId(e.channel), e.message))));
 if (!DRY) writeFileSync(new URL(`../../asset-backups/textos-${Date.now()}.json`, import.meta.url), JSON.stringify(live, null, 1));
-const ready = edits.map((e, i) => {
+const ready = chosen.map((e, i) => {
   const embeds = (e.change ? e.change(live[i].embeds) : e.embeds).map(clean);
   if (e.image && e.embedImage === 0) embeds[0].image = { url: `attachment://${e.image}` };
   const body = { embeds, attachments: e.image ? [{ id: 0, filename: e.image }] : [], allowed_mentions: { parse: [] } };
@@ -286,6 +290,6 @@ const results = await Promise.allSettled(ready.map(async (e) => {
   console.log(DRY ? "[dry]" : "[ok] ", e.label);
 }));
 const DESCRIPTION = "Camos de MW4, Warzone e DMZ feitas na mão por ex-pros. Camos by ex-pro players. PlayStation, PC, Xbox.";
-if (!DRY) await rest.patch(Routes.guild(G), { body: { description: DESCRIPTION } });
+if (!DRY && !ONLY) await rest.patch(Routes.guild(G), { body: { description: DESCRIPTION } });
 const failed = results.flatMap((r, i) => (r.status === "rejected" ? [`${ready[i].label}: ${r.reason.message}`] : []));
 if (failed.length) { console.error("FALHOU:\n" + failed.join("\n")); process.exit(1); }
