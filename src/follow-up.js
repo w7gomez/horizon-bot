@@ -7,8 +7,8 @@ const STAFF_CHANNEL = "📣・avisos-staff";
 const MIN = 6e4;
 const HOUR = 60 * MIN;
 const CHECK_EVERY = 5 * MIN;
-// Janelas com fim: se o bot ficar fora do ar, ele nao volta mexendo em ticket antigo.
-const ALERT = [10 * MIN, HOUR];
+const ALERT_AFTER = 10 * MIN;
+// Com fim, como o aviso: se o bot ficar fora do ar, ele nao volta mexendo em ticket antigo.
 const NUDGE = [24 * HOUR, 30 * HOUR]; // mesmo horario em que a pessoa entrou, nunca de madrugada por conta do bot
 const within = ([from, to], age) => age >= from && age < to;
 
@@ -23,14 +23,25 @@ export async function checkTicket(channel, { staffChannel, teamIds, now = Date.n
   const messages = [...(await channel.messages.fetch({ limit: 100 })).values()];
   const people = messages.filter((m) => !m.author.bot);
   const claimed = messages.some((m) => m.author.bot && m.embeds[0]?.fields?.length);
-  if (claimed || people.some((m) => m.author.id !== ticket.userId)) return; // a equipe ja esta cuidando
+  const team = people.filter((m) => m.author.id !== ticket.userId);
+  if (claimed && !team.length) return; // alguem assumiu e ainda vai escrever
+  const lastTeam = Math.max(...team.map((m) => m.createdTimestamp));
 
-  // Espera desde a ultima vez que ele escreveu ou que o bot marcou a equipe (ticket aberto, pedido feito).
+  // O que ficou sem resposta: o cliente escreveu ou o bot marcou a equipe (ticket aberto, pedido feito).
   // Ticket que a gente abriu para chamar alguem nao marca a equipe: ninguem esta esperando ate ele responder.
-  const waiting = Math.max(...messages.filter((m) => !m.author.bot || m.content.includes("<@&")).map((m) => m.createdTimestamp));
-  if (within(ALERT, now - waiting)) {
-    const warned = (await staffChannel.messages.fetch({ limit: 100 })).some((m) => m.author.bot && m.content.includes(`<#${channel.id}>`));
-    if (!warned) await staffChannel.send({ content: `${teamIds.map((id) => `<@&${id}>`).join(" ")} ninguém respondeu <#${channel.id}> ainda, e o cliente está esperando.`, allowedMentions: { roles: teamIds } });
+  const pings = (m) => m.author.bot && m.content.includes("<@&");
+  const pending = messages.filter((m) => m.createdTimestamp > lastTeam && (!m.author.bot || pings(m)));
+  const last = Math.max(...pending.map((m) => m.createdTimestamp));
+  // A espera conta da primeira mensagem sem resposta; insistir nao zera o relogio. Pedido feito comeca outra espera.
+  const lastPing = Math.max(...pending.filter(pings).map((m) => m.createdTimestamp));
+  const since = Math.min(...pending.map((m) => m.createdTimestamp).filter((t) => t >= lastPing));
+  if (now - since >= ALERT_AFTER && now - last < HOUR) {
+    const warnings = [...(await staffChannel.messages.fetch({ limit: 100 })).values()]
+      .filter((m) => m.author.bot && m.createdTimestamp >= since && m.content.includes(`<#${channel.id}>`)).map((m) => m.createdTimestamp);
+    // Um aviso por espera; se o cliente insistir, outro so depois de uma hora.
+    const warned = warnings.some((t) => t >= last || now - t < HOUR);
+    const what = team.length ? `o cliente escreveu por último em <#${channel.id}> e está sem resposta.` : `ninguém respondeu <#${channel.id}> ainda, e o cliente está esperando.`;
+    if (!warned) await staffChannel.send({ content: `${teamIds.map((id) => `<@&${id}>`).join(" ")} ${what}`, allowedMentions: { roles: teamIds } });
     return;
   }
   // So chama quem parou no meio: pedido feito nao tem mais botao de passo.

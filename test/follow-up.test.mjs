@@ -6,16 +6,17 @@ import { checkTicket } from "../src/follow-up.js";
 const MIN = 6e4, HOUR = 60 * MIN;
 const opening = { author: { bot: true, id: "99" }, createdTimestamp: 0, content: "E aí <@&5>", embeds: [{}], components: [{ components: [{ customId: "ticketpick:br" }] }] };
 const from = (id, createdTimestamp = 0) => ({ author: { bot: false, id }, createdTimestamp, content: "", embeds: [], components: [] });
+let clock = 0;
 const box = (list) => ({
   list, messages: { fetch: async () => new Collection(list.map((m, i) => [String(i), m])) },
-  send: async (m) => list.push({ author: { bot: true, id: "99" }, createdTimestamp: 0, embeds: [], components: [], ...m }),
+  send: async (m) => list.push({ author: { bot: true, id: "99" }, createdTimestamp: clock, embeds: [], components: [], ...m }),
 });
 
 function setup(messages, { topic = "user:1 type:camo auto", roles = [], here = true } = {}) {
   const staffChannel = box([]);
   const members = new Collection(here ? [["1", { roles: { cache: new Collection(roles.map((name) => [name, { name }])) } }]] : []);
   const channel = { ...box(messages), id: "t1", topic, createdTimestamp: 0, guild: { members: { cache: members } } };
-  return { channel, staff: staffChannel.list, at: (now) => checkTicket(channel, { staffChannel, teamIds: ["5"], now }) };
+  return { channel, staff: staffChannel.list, at: (now) => { clock = now; return checkTicket(channel, { staffChannel, teamIds: ["5"], now }); } };
 }
 
 test("equipe e avisada uma vez, fora do ticket, quando ninguem respondeu", async () => {
@@ -75,4 +76,44 @@ test("cliente calado e chamado uma vez no dia seguinte, no idioma dele", async (
     await quiet.at(24 * HOUR);
     assert.equal(quiet.channel.list.length, before);
   }
+});
+
+test("cliente que volta a escrever depois da equipe tambem vira aviso, uma vez por espera", async () => {
+  const s = setup([opening, from("1", 1 * MIN), from("7", 5 * MIN), from("1", 2 * HOUR)]);
+  s.staff.push({ author: { bot: true }, createdTimestamp: 0, content: "<#t1>" }); // aviso antigo, da primeira espera
+  await s.at(2 * HOUR + 5 * MIN);
+  assert.equal(s.staff.length, 1);
+  await s.at(2 * HOUR + 10 * MIN);
+  assert.equal(s.staff.length, 2);
+  assert.match(s.staff[1].content, /escreveu por último/);
+  await s.at(2 * HOUR + 15 * MIN);
+  assert.equal(s.staff.length, 2);
+  s.channel.list.push(from("7", 2 * HOUR + 20 * MIN)); // a equipe respondeu por ultimo: silencio
+  await s.at(2 * HOUR + 30 * MIN);
+  await s.at(25 * HOUR);
+  assert.equal(s.staff.length, 2);
+  assert.equal(s.channel.list.length, 5);
+});
+
+test("cliente que insiste nao zera a espera nem enche a equipe de aviso", async () => {
+  const s = setup([{ ...opening, content: "voce pediu uma camo" }]);
+  const seen = [];
+  for (let min = 0; min <= 120; min += 5) {
+    if (min <= 40 && min % 10 === 0) s.channel.list.push(from("1", min * MIN));
+    const before = s.staff.length;
+    await s.at(min * MIN);
+    if (s.staff.length > before) seen.push(min);
+  }
+  assert.deepEqual(seen, [10, 70]);
+});
+
+test("pedido feito avisa de novo mesmo depois do aviso da abertura", async () => {
+  const s = setup([opening]);
+  await s.at(10 * MIN);
+  s.channel.list.push({ ...opening, createdTimestamp: 30 * MIN, components: [] });
+  await s.at(35 * MIN);
+  assert.equal(s.staff.length, 1);
+  await s.at(40 * MIN);
+  await s.at(45 * MIN);
+  assert.equal(s.staff.length, 2);
 });
