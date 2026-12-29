@@ -155,3 +155,13 @@ test("camo solta comeca pelo modo e mostra no maximo 4 camos por vez", () => {
   const all = row(modeReply({ lang: "br", type: "camo", mode: "all" }))[0].options.map((o) => o.value);
   assert.deepEqual([...shown, "Não sei ainda"], all); // nenhuma camo se perde
 });
+
+test("Platinum e Harmonic Break avisam a base antes de Fazer pedido", async () => {
+  const { baseReply } = await import("../src/ticket-ui.js");
+  const says = (lang, name, answer) => baseReply({ lang, name, answer }).embeds[0].data.description;
+  for (const answer of ["1", "10", "team"]) {
+    assert.match(says("br", "Platinum", answer), /Gold na classe toda/);
+    assert.match(says("en", "Harmonic Break", answer), /Platinum on all 33 weapons/);
+  }
+  assert.doesNotMatch(says("br", "Gold", "1"), /já tem/);
+});

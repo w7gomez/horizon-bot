@@ -47,6 +47,10 @@ const TEXT = {
     article: "a ",
     weapons: "**Em quantas armas você quer?**",
     weaponButton: (n) => (n === "1" ? "1 arma" : `${n} armas`), more: "Outra quantidade",
+    needs: {
+      Platinum: "Pra quem já tem Gold na classe toda. Se falta, a equipe soma.",
+      "Harmonic Break": "Pra quem já tem Platinum nas 33 armas. Se falta, a equipe soma.",
+    },
     arsenal: "O que você já fez sai do preço.\n\n**Você já fez uma parte das armas?**",
     arsenalButtons: { no: "Não, vou do zero", unsure: "Sim, já fiz uma parte" },
     onRequest: "O preço depende da arma e de onde você parou.\n\n**Quer que a equipe veja o valor pra você?**",
@@ -98,6 +102,10 @@ const TEXT = {
     article: "",
     weapons: "**How many weapons do you want it on?**",
     weaponButton: (n) => (n === "1" ? "1 weapon" : `${n} weapons`), more: "Another number",
+    needs: {
+      Platinum: "For accounts with Gold on the whole class. If not, we add what's missing.",
+      "Harmonic Break": "For accounts with Platinum on all 33 weapons. If not, we add what's missing.",
+    },
     arsenal: "Anything you've already done comes off the price.\n\n**Have you done some of the weapons?**",
     arsenalButtons: { no: "No, from zero", unsure: "Yes, some of them" },
     onRequest: "The price depends on the weapon and how far you got.\n\n**Want the team to check the price for you?**",
@@ -207,7 +215,10 @@ export function modeReply({ lang, mode, type, emojis = {} }) {
 // Valor e explicacao de uma resposta do passo 2.
 function quote({ lang, name, answer }) {
   const text = TEXT[lang], price = priceText(name, lang);
-  if (isPerWeapon(name)) return Number(answer) ? [`${text.weaponButton(answer)}, ${weaponsText(name, Number(answer), lang)}`] : [price, text.teamChecks];
+  if (isPerWeapon(name)) {
+    const known = Number(answer), note = text.needs[name] || (!known && text.teamChecks);
+    return [known ? `${text.weaponButton(answer)}, ${weaponsText(name, known, lang)}` : price, note];
+  }
   if (answer === "team" || !price) return [text.byTeam];
   if (isArsenal(name)) return answer === "no" ? [price] : [text.upTo(price), text.teamChecks];
   if (answer === "yes") return [price];
