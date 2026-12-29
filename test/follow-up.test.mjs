@@ -117,3 +117,12 @@ test("pedido feito avisa de novo mesmo depois do aviso da abertura", async () =>
   await s.at(45 * MIN);
   assert.equal(s.staff.length, 2);
 });
+
+test("quem assumiu e nao escreveu tem 30 minutos antes do aviso", async () => {
+  const s = setup([{ ...opening, embeds: [{ fields: [{ name: "Atendido por" }] }] }, from("1", 5 * MIN)]);
+  await s.at(25 * MIN);
+  assert.equal(s.staff.length, 0);
+  await s.at(30 * MIN);
+  await s.at(40 * MIN);
+  assert.equal(s.staff.length, 1);
+});

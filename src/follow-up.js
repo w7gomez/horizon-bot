@@ -8,6 +8,7 @@ const MIN = 6e4;
 const HOUR = 60 * MIN;
 const CHECK_EVERY = 5 * MIN;
 const ALERT_AFTER = 10 * MIN;
+const CLAIMED_AFTER = 30 * MIN; // quem assumiu ganha mais tempo para escrever
 // Com fim, como o aviso: se o bot ficar fora do ar, ele nao volta mexendo em ticket antigo.
 const NUDGE = [24 * HOUR, 30 * HOUR]; // mesmo horario em que a pessoa entrou, nunca de madrugada por conta do bot
 const within = ([from, to], age) => age >= from && age < to;
@@ -24,7 +25,6 @@ export async function checkTicket(channel, { staffChannel, teamIds, now = Date.n
   const people = messages.filter((m) => !m.author.bot);
   const claimed = messages.some((m) => m.author.bot && m.embeds[0]?.fields?.length);
   const team = people.filter((m) => m.author.id !== ticket.userId);
-  if (claimed && !team.length) return; // alguem assumiu e ainda vai escrever
   const lastTeam = Math.max(...team.map((m) => m.createdTimestamp));
 
   // O que ficou sem resposta: o cliente escreveu ou o bot marcou a equipe (ticket aberto, pedido feito).
@@ -35,7 +35,7 @@ export async function checkTicket(channel, { staffChannel, teamIds, now = Date.n
   // A espera conta da primeira mensagem sem resposta; insistir nao zera o relogio. Pedido feito comeca outra espera.
   const lastPing = Math.max(...pending.filter(pings).map((m) => m.createdTimestamp));
   const since = Math.min(...pending.map((m) => m.createdTimestamp).filter((t) => t >= lastPing));
-  if (now - since >= ALERT_AFTER && now - last < HOUR) {
+  if (now - since >= (claimed && !team.length ? CLAIMED_AFTER : ALERT_AFTER) && now - last < HOUR) {
     const warnings = [...(await staffChannel.messages.fetch({ limit: 100 })).values()]
       .filter((m) => m.author.bot && m.createdTimestamp >= since && m.content.includes(`<#${channel.id}>`)).map((m) => m.createdTimestamp);
     // Um aviso por espera; se o cliente insistir, outro so depois de uma hora.
@@ -45,7 +45,7 @@ export async function checkTicket(channel, { staffChannel, teamIds, now = Date.n
     return;
   }
   // So chama quem parou no meio: pedido feito nao tem mais botao de passo.
-  if (!nudge) return;
+  if (!nudge || claimed) return;
   const ordered = !messages.some((m) => m.components.some((r) => r.components.some((c) => STEPS.some((p) => c.customId?.startsWith(p)))));
   const text = nudgeText({ lang: member.roles.cache.some((r) => r.name === "🇺🇸・English") ? "en" : "br", ...ticket });
   if (people.length || ordered || messages.some((m) => m.content === text)) return;
