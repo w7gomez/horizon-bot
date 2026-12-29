@@ -61,10 +61,14 @@ export function basesFor(name) {
 }
 
 // Total de quem nao tem nada: Divergence, as anteriores e a escolhida. O trio do DMZ sai pelo preco de pacote.
-export function fromZeroText(name, lang, now = Date.now()) {
+export const fromZeroText = (name, lang, now = Date.now()) => totalText(name, lang, now, amount(DIVERGENCE, lang, now));
+// Total de quem ja tem a Divergence, mas nao as maestrias anteriores.
+export const fromDivergenceText = (name, lang, now = Date.now()) => totalText(name, lang, now, 0);
+
+function totalText(name, lang, now, divergence) {
   if (!basesFor(name).length) return "";
   const camos = BUNDLES[name] ? MODES[BUNDLES[name]] : [...basesFor(name).slice(1), name];
   const isTrio = camos.length === 3 && camos.includes("Helio");
   const camosValue = isTrio ? amount(DMZ_TRIO, lang, now) : sum(camos, lang, now);
-  return camosValue ? money(sale(amount(DIVERGENCE, lang, now) + camosValue, now), lang) : "";
+  return camosValue ? money(sale(divergence + camosValue, now), lang) : "";
 }

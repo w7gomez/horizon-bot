@@ -4,7 +4,7 @@ import { fileURLToPath } from "node:url";
 import {
   ActionRowBuilder, ButtonBuilder, ButtonStyle, EmbedBuilder, StringSelectMenuBuilder,
 } from "discord.js";
-import { MODES, basesFor, bundleCamos, fromZeroText, fullPriceText, isArsenal, isPerWeapon, priceText, saleOn, weaponsText } from "./prices.js";
+import { MODES, basesFor, bundleCamos, fromDivergenceText, fromZeroText, fullPriceText, isArsenal, isPerWeapon, priceText, saleOn, weaponsText } from "./prices.js";
 
 const PURPLE = 0x7c3aed;
 // As que ja entregamos em menos de 2 dias (ESTADO.md da central). Helio nao entra: demora mais.
@@ -43,7 +43,7 @@ const TEXT = {
     step2: (name, price) => `2 de 3 · ${name}${price ? `, ${price}` : ""}`,
     proof: (url) => `Já entregamos essa camo: [ver a entrega](${url}).\n\n`,
     base: (list) => `Pra isso, sua conta precisa ter **${list}**.\n\n**Você já tem?**`,
-    baseButtons: (many) => ({ yes: many ? "Sim, tenho todas" : "Sim, já tenho", no: many ? "Não tenho todas" : "Não tenho", unsure: "Não sei" }),
+    baseButtons: (many) => (many ? { yes: "Sim, tenho todas", div: "Só a Divergence", no: "Nenhuma", unsure: "Não sei" } : { yes: "Sim, já tenho", no: "Não tenho", unsure: "Não sei" }),
     article: "a ",
     weapons: "**Em quantas armas você quer?**",
     weaponButton: (n) => (n === "1" ? "1 arma" : `${n} armas`), more: "Outra quantidade",
@@ -98,7 +98,7 @@ const TEXT = {
     step2: (name, price) => `2 of 3 · ${name}${price ? `, ${price}` : ""}`,
     proof: (url) => `We've delivered this one: [see the proof](${url}).\n\n`,
     base: (list) => `For this one, your account needs **${list}**.\n\n**Do you have that already?**`,
-    baseButtons: (many) => ({ yes: many ? "Yes, all of them" : "Yes, I have it", no: many ? "Not all of them" : "No, I don't", unsure: "Not sure" }),
+    baseButtons: (many) => (many ? { yes: "Yes, all of them", div: "Only Divergence", no: "None of them", unsure: "Not sure" } : { yes: "Yes, I have it", no: "No, I don't", unsure: "Not sure" }),
     article: "",
     weapons: "**How many weapons do you want it on?**",
     weaponButton: (n) => (n === "1" ? "1 weapon" : `${n} weapons`), more: "Another number",
@@ -224,8 +224,9 @@ function quote({ lang, name, answer }) {
   if (answer === "yes") return [price];
   if (answer === "unsure") return [text.from(price), text.teamChecks];
   const camos = bundleCamos(name);
-  const included = camos.length ? ["Divergence"] : basesFor(name);
-  const total = fromZeroText(name, lang);
+  const bases = camos.length ? ["Divergence"] : basesFor(name);
+  const included = answer === "div" ? bases.slice(1) : bases;
+  const total = (answer === "div" ? fromDivergenceText : fromZeroText)(name, lang);
   return total ? [total, text.includes(joined(lang, included))] : [text.byTeam];
 }
 

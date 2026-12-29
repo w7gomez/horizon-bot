@@ -49,10 +49,14 @@ const row = (m) => m.components?.flatMap((r) => r.toJSON().components) ?? [];
 test("camo solta fecha o pedido em 3 passos, com o valor certo", () => {
   const pick = pickReply({ lang: "br", type: "camo", name: "Orion Reforged" });
   assert.match(said(pick), /2 de 3 · Orion Reforged, R\$ 424 \(antes R\$ 499\)[\s\S]*a Divergence, a Mercurial Drift e a Polyatomic Reforged[\s\S]*Você já tem\?/);
-  assert.deepEqual(row(pick).map((c) => c.label), ["Sim, tenho todas", "Não tenho todas", "Não sei"]);
+  assert.deepEqual(row(pick).map((c) => c.label), ["Sim, tenho todas", "Só a Divergence", "Nenhuma", "Não sei"]);
   const value = (answer, name = "Orion Reforged") => said(baseReply({ lang: "br", answer, name })).match(/Valor: \*\*(.+?)\*\*/)[1];
   assert.equal(value("yes"), "R$ 424");
   assert.equal(value("no"), "R$ 2.079");
+  assert.equal(value("div"), "R$ 1.059"); // quem ja tem a Divergence nao ve o preco do zero
+  assert.equal(value("div", "Ripple Tide"), "R$ 805");
+  assert.equal(value("div", "Helio"), "R$ 1.104"); // as tres do DMZ saem pelo pacote
+  assert.match(said(baseReply({ lang: "br", answer: "div", name: "Ripple Tide" })), /Já inclui fazer a Chiral\./);
   assert.equal(value("unsure"), "a partir de R$ 424");
   assert.equal(value("no", "Chiral"), "R$ 1.400");
   assert.equal(value("no", "Pacote de Maestria DMZ"), "R$ 2.123");
@@ -117,8 +121,8 @@ test("todo caminho chega no pedido, com foto que existe e texto curto", () => {
     const before = orders;
     if (type === "camo") for (const c of row(first)) if (!c.custom_id.endsWith(":all:camo")) follow(c.custom_id);
     assert.equal(orders, before); // os botoes de modo levam aos mesmos pedidos da lista
-    // camo: 9 maestrias x 3, 3 por arma x 5, Pyroclast e o pacote do DMZ x 3. pacote: 3 x 3 e a Divergence x 2.
-    assert.equal(orders, type === "camo" ? 46 : 11);
+    // camo: 3 maestrias x 3, 6 com anterior x 4, 3 por arma x 5, Pyroclast e o pacote do DMZ x 3. pacote: 3 x 3 e a Divergence x 2.
+    assert.equal(orders, type === "camo" ? 52 : 11);
   }
 });
 
