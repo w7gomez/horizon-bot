@@ -74,7 +74,7 @@ const TEXT = {
     sale: "Tudo com **15% de desconto** até 5 de janeiro.", saleIncluded: "Já com 15% de desconto.",
     before: (price) => ` (antes ${price})`,
     nudge: (user, wanted) => `E aí, ${user}, ainda quer ${wanted === "package" ? "o pacote" : "a camo"}?`,
-    nudgeSale: (name, before, price) => `Até 5 de janeiro tá tudo com 15% de desconto na Horizon. ${name} sai de ${before} por ${price}. É só escolher aqui em cima.`,
+    nudgeSale: (name, before, price) => `Até 5 de janeiro tá tudo com 15% de desconto na Horizon. ${name} sai de ${before} por ${price}, pra conta que já tem a Divergence. É só escolher aqui em cima.`,
     nudgeHelp: "Se ficou alguma dúvida, me fala aqui.",
   },
   en: {
@@ -129,7 +129,7 @@ const TEXT = {
     sale: "Everything is **15% off** until January 5.", saleIncluded: "15% off included.",
     before: (price) => ` (was ${price})`,
     nudge: (user, wanted) => `Hey ${user}, still want the ${wanted === "package" ? "bundle" : "camo"}?`,
-    nudgeSale: (name, before, price) => `Everything at Horizon is 15% off until January 5. ${name} goes from ${before} to ${price}. Just pick yours above.`,
+    nudgeSale: (name, before, price) => `Everything at Horizon is 15% off until January 5. ${name} goes from ${before} to ${price}, for accounts that already have Divergence. Just pick yours above.`,
     nudgeHelp: "If you have any questions, just ask here.",
   },
 };

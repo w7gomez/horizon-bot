@@ -126,3 +126,18 @@ test("quem assumiu e nao escreveu tem 30 minutos antes do aviso", async () => {
   await s.at(40 * MIN);
   assert.equal(s.staff.length, 1);
 });
+
+test("a chamada diz a base da maestria e nao se repete se o texto mudar entre uma versao e outra", async () => {
+  const s = setup([opening, { ...opening, content: "E aí, <@1>, ainda quer a camo? Texto da versao anterior.", createdTimestamp: 24 * HOUR, components: [] }]);
+  await s.at(24 * HOUR + 30 * MIN);
+  assert.equal(s.channel.list.length, 2);
+  const { nudgeText } = await import("../src/ticket-ui.js");
+  const RealDate = Date.now;
+  Date.now = () => Date.parse("2026-12-29T09:24:00-03:00");
+  try {
+    for (const type of ["camo", "package"]) {
+      assert.match(nudgeText({ lang: "br", userId: "1", type }), /já tem a Divergence/);
+      assert.match(nudgeText({ lang: "en", userId: "1", type }), /already have Divergence/);
+    }
+  } finally { Date.now = RealDate; }
+});

@@ -48,7 +48,7 @@ export async function checkTicket(channel, { staffChannel, teamIds, now = Date.n
   if (!nudge || claimed) return;
   const ordered = !messages.some((m) => m.components.some((r) => r.components.some((c) => STEPS.some((p) => c.customId?.startsWith(p)))));
   const text = nudgeText({ lang: member.roles.cache.some((r) => r.name === "🇺🇸・English") ? "en" : "br", ...ticket });
-  if (people.length || ordered || messages.some((m) => m.content === text)) return;
+  if (people.length || ordered || messages.some((m) => m.author.bot && m.content.startsWith(text.split("?")[0]))) return;
   await channel.send({ content: text, allowedMentions: { users: [ticket.userId] } });
 }
 
