@@ -63,20 +63,20 @@ const QUOTED = ["com prazo confirmado antes de você pagar", "with the delivery 
 for (const [mode, camos] of Object.entries(CAMOS)) {
   for (const [name, [id, cover, brl, founder, regular]] of Object.entries(camos)) {
     const price = REGULAR ? `**US$ ${regular}**` : `**US$ ${founder}** until January 5, regular US$ ${regular}`;
-    const time = name === "Helio" ? QUOTED : FAST; // a Helio passou de 48 horas jogadas
+    const time = ["Chiral", "Ripple Tide"].includes(name) ? FAST : QUOTED; // so estas ja sairam em menos de 2 dias
     edit(name, id, id, post(name, cover,
       `**R$ ${brl}**\nMastery de ${MODE[mode]}, no PlayStation, PC e Xbox\nPra conta que já tem ${listed("pt-BR", basesFor(name))}. Se falta, a gente soma\nJogado na mão, na sua conta, ${time[0]}`,
       `${price}\n${MODE[mode]} mastery, on PlayStation, PC and Xbox\nFor accounts with ${listed("en", basesFor(name))}. If not, we add what's missing\nPlayed by hand, on your account, ${time[1]}`));
   }
 }
-const base = (name, id, cover, ptPrice, enPrice, ptNote, enNote, time = FAST) => edit(name, id, id, post(name, cover,
+const base = (name, id, cover, ptPrice, enPrice, ptNote, enNote, time = QUOTED) => edit(name, id, id, post(name, cover,
   `**${ptPrice}**\n${ptNote}\nNo PlayStation, PC e Xbox\nJogado na mão, na sua conta, ${time[0]}`,
   `**${enPrice}**\n${enNote}\nOn PlayStation, PC and Xbox\nPlayed by hand, on your account, ${time[1]}`));
 base("Gold", "1583519638611034205", "gold", "R$ 45 por arma", "US$ 9 per weapon", "É a base pra Platinum", "This is the base for Platinum");
 base("Platinum", "1583519641630679041", "platinum", "R$ 20 por arma", "US$ 4 per weapon", "Exige Gold em todas as armas da classe", "Requires Gold on every weapon in the class");
 base("Harmonic Break", "1583519644927529012", "harmonic-break", "R$ 15 por arma", "US$ 3 per weapon", "Exige Platinum no arsenal todo", "Requires Platinum on the whole arsenal");
-base("Divergence", "1583519648639492127", "divergence", "R$ 1.199", "US$ 235", "Pacote do arsenal todo", "Full arsenal package", QUOTED);
-base("Pyroclast", "1583519654326837279", "pyroclast", "Preço sob consulta", "Price on request", "Pyroclast, Terminus, Scatter, Cascade. O valor muda por arma e etapa", "Pyroclast, Terminus, Scatter, Cascade. Price varies by weapon and stage", QUOTED);
+base("Divergence", "1583519648639492127", "divergence", "R$ 1.199", "US$ 235", "Pacote do arsenal todo", "Full arsenal package");
+base("Pyroclast", "1583519654326837279", "pyroclast", "Preço sob consulta", "Price on request", "Pyroclast, Terminus, Scatter, Cascade. O valor muda por arma e etapa", "Pyroclast, Terminus, Scatter, Cascade. Price varies by weapon and stage");
 
 // ---------- prices ----------
 const prices = (lang, ids, head, combo, basePrices, labels) => {
