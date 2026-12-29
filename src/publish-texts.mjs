@@ -3,7 +3,7 @@
 // --regular: tabela de preco depois do Founders price (2027-01-05). Nao liga o bot, usa so REST.
 import { readFileSync, writeFileSync } from "node:fs";
 import { REST, Routes } from "discord.js";
-import { PRICES, DMZ_TRIO } from "./prices.js";
+import { PRICES, DMZ_TRIO, basesFor } from "./prices.js";
 
 const DRY = process.argv.includes("--dry-run");
 const REGULAR = process.argv.includes("--regular");
@@ -56,19 +56,22 @@ const post = (name, cover, pt, en) => ({
   }],
 });
 const edits = [];
+const listed = (locale, names) => new Intl.ListFormat(locale).format(names);
 const edit = (label, channel, message, payload) => edits.push({ label, channel, message, ...payload });
+const FAST = ["com entrega rápida", "with fast delivery"];
+const QUOTED = ["com prazo confirmado antes de você pagar", "with the delivery time confirmed before you pay"];
 for (const [mode, camos] of Object.entries(CAMOS)) {
   for (const [name, [id, cover, brl, founder, regular]] of Object.entries(camos)) {
     const price = REGULAR ? `**US$ ${regular}**` : `**US$ ${founder}** until January 5, regular US$ ${regular}`;
+    const time = name === "Helio" ? QUOTED : FAST; // a Helio passou de 48 horas jogadas
     edit(name, id, id, post(name, cover,
-      `**R$ ${brl}**\nMastery de ${MODE[mode]}, no PlayStation, PC e Xbox\nJogado na mão, na sua conta, com entrega rápida`,
-      `${price}\n${MODE[mode]} mastery, on PlayStation, PC and Xbox\nPlayed by hand, on your account, with fast delivery`));
+      `**R$ ${brl}**\nMastery de ${MODE[mode]}, no PlayStation, PC e Xbox\nPra conta que já tem ${listed("pt-BR", basesFor(name))}. Se falta, a gente soma\nJogado na mão, na sua conta, ${time[0]}`,
+      `${price}\n${MODE[mode]} mastery, on PlayStation, PC and Xbox\nFor accounts with ${listed("en", basesFor(name))}. If not, we add what's missing\nPlayed by hand, on your account, ${time[1]}`));
   }
 }
-const base = (name, id, cover, ptPrice, enPrice, ptNote, enNote, time = ["com entrega rápida", "with fast delivery"]) => edit(name, id, id, post(name, cover,
+const base = (name, id, cover, ptPrice, enPrice, ptNote, enNote, time = FAST) => edit(name, id, id, post(name, cover,
   `**${ptPrice}**\n${ptNote}\nNo PlayStation, PC e Xbox\nJogado na mão, na sua conta, ${time[0]}`,
   `**${enPrice}**\n${enNote}\nOn PlayStation, PC and Xbox\nPlayed by hand, on your account, ${time[1]}`));
-const QUOTED = ["com prazo confirmado antes de você pagar", "with the delivery time confirmed before you pay"];
 base("Gold", "1583519638611034205", "gold", "R$ 45 por arma", "US$ 9 per weapon", "É a base pra Platinum", "This is the base for Platinum");
 base("Platinum", "1583519641630679041", "platinum", "R$ 20 por arma", "US$ 4 per weapon", "Exige Gold em todas as armas da classe", "Requires Gold on every weapon in the class");
 base("Harmonic Break", "1583519644927529012", "harmonic-break", "R$ 15 por arma", "US$ 3 per weapon", "Exige Platinum no arsenal todo", "Requires Platinum on the whole arsenal");
@@ -85,7 +88,7 @@ const prices = (lang, ids, head, combo, basePrices, labels) => {
   say(4, labels[3], basePrices.join("\n"), [link(labels[0], FORUM.base), link(labels[1], lang.ticket), link(labels[2], PROOFS)]);
 };
 prices(BR, ["1583523309662765146", "1583523314603659484", "1583523319485964380", "1583523323516682476", "1583523328063176825"],
-  ["Preços", "PlayStation, PC e Xbox. PIX, PayPal ou cartão.\nO que você já desbloqueou abate no preço.\nEntrega rápida: Chiral e Ripple Tide já saíram em menos de 2 dias. O seu prazo vem com o orçamento."],
+  ["Preços", "PlayStation, PC e Xbox. PIX, PayPal ou cartão.\nO que você já desbloqueou abate no preço.\nO preço da maestria é pra conta que já tem a Divergence e as anteriores do mesmo modo. Se falta, a gente soma.\nEntrega rápida: Chiral e Ripple Tide já saíram em menos de 2 dias. O seu prazo vem com o orçamento."],
   "As três", [
     "**Gold**\nR$ 45 por arma",
     "**Platinum**\nR$ 20 por arma\nPede Gold na classe toda",
@@ -94,7 +97,7 @@ prices(BR, ["1583523309662765146", "1583523314603659484", "1583523319485964380",
     "**Pyroclast**\nSob consulta",
   ], ["Detalhes", "Pedir minha camo", "Entregas", "Base e prestígio"]);
 prices(EN, ["1586477482339598461", "1586477483975508109", "1586477485573284034", "1586477486647156810", "1586477487611838566"],
-  ["Prices", `PlayStation, PC and Xbox. PayPal or card.\nWhat you already unlocked comes off the price.\nFast delivery: we've finished Chiral and Ripple Tide in under 2 days each. Your delivery time comes with your quote.${REGULAR ? "" : "\nFounders price until January 5. Regular price after that."}`],
+  ["Prices", `PlayStation, PC and Xbox. PayPal or card.\nWhat you already unlocked comes off the price.\nMastery prices are for accounts with Divergence and the earlier camos in that mode. If not, we add what's missing.\nFast delivery: we've finished Chiral and Ripple Tide in under 2 days each. Your delivery time comes with your quote.${REGULAR ? "" : "\nFounders price until January 5. Regular price after that."}`],
   "All three", [
     "**Gold**\nUS$ 9 per weapon",
     "**Platinum**\nUS$ 4 per weapon\nNeeds Gold on the whole class",
