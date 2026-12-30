@@ -4,7 +4,7 @@ import { fileURLToPath } from "node:url";
 import {
   ActionRowBuilder, ButtonBuilder, ButtonStyle, EmbedBuilder, StringSelectMenuBuilder,
 } from "discord.js";
-import { MODES, basesFor, bundleCamos, fromDivergenceText, fromZeroText, fullPriceText, isArsenal, isPerWeapon, priceText, saleOn, weaponsText } from "./prices.js";
+import { MODES, PRICES, basesFor, bundleCamos, fromDivergenceText, fromZeroText, fullPriceText, isArsenal, isPerWeapon, priceText, saleOn, weaponsText } from "./prices.js";
 
 const PURPLE = 0x7c3aed;
 // As que ja entregamos em menos de 2 dias (ESTADO.md da central). Helio nao entra: demora mais.
@@ -58,7 +58,8 @@ const TEXT = {
     step3: "3 de 3 · Confere seu pedido",
     range: (min, max) => `de ${min} a ${max}`, upTo: (price) => `até ${price}`, byTeam: "a equipe te passa aqui",
     value: "Valor", platform: "Plataforma",
-    includes: (list) => `Já inclui fazer ${list}. Se você já tem uma parte, fica menos.`,
+    includes: (list) => `Já inclui fazer ${list}. Já começou? Paga só o que falta.`,
+    started: (name) => `Já começou a ${name}? Paga só o que falta.`,
     teamChecks: "A equipe olha o que falta na sua conta e te passa o valor certo.",
     confirm: "**Está certo? Toca em Fazer pedido.** Você só paga depois de combinar com a equipe.",
     late: "Se passar do prazo combinado, você escolhe: esperar ou receber a parte que falta.",
@@ -114,7 +115,8 @@ const TEXT = {
     step3: "3 of 3 · Check your order",
     range: (min, max) => `${min} to ${max}`, upTo: (price) => `up to ${price}`, byTeam: "the team will tell you here",
     value: "Price", platform: "Platform",
-    includes: (list) => `This includes doing ${list}. If you already have some of it, you pay less.`,
+    includes: (list) => `This includes doing ${list}. Already started? You only pay for what's left.`,
+    started: (name) => `Already started ${name}? You only pay for what's left.`,
     teamChecks: "The team will check what's missing on your account and give you the exact price.",
     confirm: "**All good? Tap Place order.** You only pay after talking to the team.",
     late: "If we go past the agreed date, you choose: wait, or get back the part that's left.",
@@ -237,7 +239,7 @@ export function baseReply({ lang, answer, name, priceChanged }) {
   const text = TEXT[lang], [value, note] = quote({ lang, name, answer });
   const bundle = text.packages[0], bundlePrice = name === "Chiral" && { yes: priceText, no: fromZeroText }[answer]?.(bundle, lang);
   return {
-    embeds: [box(text.step3, [priceChanged && text.priceChanged, `**${name}**\n${text.value}: **${value}**${saleOn() && priceText(name, lang) ? `\n${text.saleIncluded}` : ""}`, note, text.late, text.confirm].filter(Boolean).join("\n\n"))],
+    embeds: [box(text.step3, [priceChanged && text.priceChanged, `**${name}**\n${text.value}: **${value}**${saleOn() && priceText(name, lang) ? `\n${text.saleIncluded}` : ""}`, note, answer === "yes" && name in PRICES && text.started(name), text.late, text.confirm].filter(Boolean).join("\n\n"))],
     components: [buttons(
       [`ticketorder:${lang}:${answer}:${name}`, text.order, ButtonStyle.Success], [`ticketagain:${lang}`, text.again],
       ...(bundlePrice ? [[`ticketsee:${lang}:${bundle}`, text.bundle(bundlePrice)]] : []),

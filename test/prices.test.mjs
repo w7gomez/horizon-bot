@@ -182,3 +182,11 @@ test("quem nao sabe se tem a base ve do menor ao maior valor, em toda maestria e
     assert.ok(seen(name, lang).includes(fromZeroText(name, lang)) && fromZeroText(name, lang), name);
   }
 });
+
+test("quem ja comecou a maestria le que paga so o que falta; camo por arma nao", () => {
+  for (const answer of ["yes", "div", "no"]) {
+    assert.match(said(baseReply({ lang: "br", answer, name: "Ripple Tide" })), /Já começou[^?]*\? Paga só o que falta\./);
+    assert.match(said(baseReply({ lang: "en", answer, name: "Ripple Tide" })), /Already started[^?]*\? You only pay for what's left\./);
+  }
+  for (const [name, answer] of [["Gold", "3"], ["Pyroclast", "team"]]) assert.doesNotMatch(said(baseReply({ lang: "br", answer, name })), /Já começou/);
+});
