@@ -14,7 +14,7 @@ test("preco muda so depois do dia 05/01, no horario de Brasilia", () => {
   assert.equal(priceText("Helio", "en", AFTER), "US$ 179");
   assert.equal(priceText("Gold", "br", LAST), "R$ 38,25 por arma");
   assert.equal(priceText("DMZ Mastery Bundle", "en", LAST), "US$ 254");
-  assert.equal(priceText("DMZ Mastery Bundle", "en", AFTER), ""); // sob consulta
+  assert.equal(priceText("DMZ Mastery Bundle", "en", AFTER), "US$ 349");
 });
 
 test("toda opcao da lista tem preco, menos a que a equipe responde", () => {
@@ -39,7 +39,7 @@ test("total do zero soma a Divergence e as anteriores, igual ao site", () => {
   assert.equal(fromZeroText("Helio", "br", LAST), "R$ 2.123");
   assert.equal(fromZeroText("Pacote de Maestria DMZ", "br", LAST), "R$ 2.123");
   assert.equal(fromZeroText("Helio", "en", LAST), "US$ 453");
-  assert.equal(fromZeroText("Helio", "en", AFTER), ""); // trio sob consulta
+  assert.equal(fromZeroText("Helio", "en", AFTER), "US$ 584");
   assert.equal(fromZeroText("Gold", "br", LAST), "");
 });
 

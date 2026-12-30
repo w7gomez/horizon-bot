@@ -6,7 +6,7 @@ export const PRICES = {
   Chiral: ["449", 89, 99], "Ripple Tide": ["499", 109, 119], Helio: ["549", 139, 179],
 };
 export const MODES = { Multiplayer: Object.keys(PRICES).slice(0, 3), Warzone: Object.keys(PRICES).slice(3, 6), DMZ: Object.keys(PRICES).slice(6) };
-export const DMZ_TRIO = ["1.299", 299, null]; // depois de 05/01, sob consulta ate o Gomez decidir
+export const DMZ_TRIO = ["1.299", 299, 349];
 const DIVERGENCE = ["1.199", 235, 235];
 const PER_WEAPON = { Gold: ["45", 9, 9], Platinum: ["20", 4, 4], "Harmonic Break": ["15", 3, 3] };
 // Opcao do menu de pacotes -> modo. So o DMZ tem preco de pacote, os outros somam.
