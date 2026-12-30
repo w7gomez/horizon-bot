@@ -42,6 +42,7 @@ function loadEnv() {
 const env = loadEnv();
 const TOKEN = env.DISCORD_TOKEN;
 const GUILD_ID = env.GUILD_ID || "1170774977738448930";
+const ALERT_USER_ID = env.ALERT_USER_ID || "1105526635219927070"; // quem recebe no privado o aviso de cliente esperando
 const PURPLE = 0x7c3aed;
 const ORDERS_CATEGORY = "🎨・ORDERS / PEDIDOS";
 const STAFF_ROLE_NAMES = ["Support", "Team Horizon", "Moderator", "Administrator", "Co-Founder", "Founder"];
@@ -136,7 +137,7 @@ async function openFromForm(member) {
   }
 }
 startAnalytics(client, { guildId: GUILD_ID, staffRoleNames: STAFF_ROLE_NAMES, onAnswered: openFromForm });
-startFollowUp(client, { guildId: GUILD_ID, category: ORDERS_CATEGORY, teamRoleNames: TICKET_PING_ROLE_NAMES });
+startFollowUp(client, { guildId: GUILD_ID, category: ORDERS_CATEGORY, teamRoleNames: TICKET_PING_ROLE_NAMES, alertUserId: ALERT_USER_ID });
 startFeedback(client, { guildId: GUILD_ID, logsChannel, reviewsChannel: (guild) => findChannel(guild, "⭐・reviews"), isStaff });
 
 client.once(Events.ClientReady, async (readyClient) => {

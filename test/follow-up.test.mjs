@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { Collection } from "discord.js";
-import { checkTicket } from "../src/follow-up.js";
+import { checkTicket, checkWithFallback } from "../src/follow-up.js";
 
 const MIN = 6e4, HOUR = 60 * MIN;
 const opening = { author: { bot: true, id: "99" }, createdTimestamp: 0, content: "E aí <@&5>", embeds: [{}], components: [{ components: [{ customId: "ticketpick:br" }] }] };
@@ -140,4 +140,20 @@ test("a chamada diz a base da maestria e nao se repete se o texto mudar entre um
       assert.match(nudgeText({ lang: "en", userId: "1", type }), /already have Divergence/);
     }
   } finally { Date.now = RealDate; }
+});
+
+test("aviso vai para o privado, uma vez, e para o canal se o privado falhar", async () => {
+  const privateChat = box([]), staffChannel = box([]);
+  const { channel } = setup([opening, from("1")]);
+  const run = (chat, now) => { clock = now; return checkWithFallback(channel, { privateChat: chat, staffChannel, teamIds: ["5"], now }); };
+  await run(privateChat, 10 * MIN);
+  await run(privateChat, 15 * MIN);
+  assert.equal(privateChat.list.length, 1);
+  assert.match(privateChat.list[0].content, /^ninguém respondeu <#t1>/);
+  assert.equal(staffChannel.list.length, 0);
+
+  const closed = { ...box([]), send: async () => { throw new Error("privado fechado"); } };
+  for (const chat of [closed, undefined]) await run(chat, 20 * MIN);
+  assert.equal(staffChannel.list.length, 1);
+  assert.match(staffChannel.list[0].content, /<@&5>.*<#t1>/);
 });

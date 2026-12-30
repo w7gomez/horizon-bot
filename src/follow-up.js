@@ -41,7 +41,7 @@ export async function checkTicket(channel, { staffChannel, teamIds, now = Date.n
     // Um aviso por espera; se o cliente insistir, outro so depois de uma hora.
     const warned = warnings.some((t) => t >= last || now - t < HOUR);
     const what = team.length ? `o cliente escreveu por último em <#${channel.id}> e está sem resposta.` : `ninguém respondeu <#${channel.id}> ainda, e o cliente está esperando.`;
-    if (!warned) await staffChannel.send({ content: `${teamIds.map((id) => `<@&${id}>`).join(" ")} ${what}`, allowedMentions: { roles: teamIds } });
+    if (!warned) await staffChannel.send({ content: [...teamIds.map((id) => `<@&${id}>`), what].join(" "), allowedMentions: { roles: teamIds } });
     return;
   }
   // So chama quem parou no meio: pedido feito nao tem mais botao de passo.
@@ -52,16 +52,29 @@ export async function checkTicket(channel, { staffChannel, teamIds, now = Date.n
   await channel.send({ content: text, allowedMentions: { users: [ticket.userId] } });
 }
 
-export function startFollowUp(client, { guildId, category, teamRoleNames }) {
+// Avisa no privado de quem cuida; privado fechado ou fora do ar, volta para o canal da equipe.
+export async function checkWithFallback(channel, { privateChat, staffChannel, teamIds, now }) {
+  if (privateChat) {
+    try {
+      return await checkTicket(channel, { staffChannel: privateChat, teamIds: [], now });
+    } catch (e) {
+      console.error("Falha no aviso privado:", e.message);
+    }
+  }
+  return checkTicket(channel, { staffChannel, teamIds, now });
+}
+
+export function startFollowUp(client, { guildId, category, teamRoleNames, alertUserId }) {
   async function run() {
     const guild = client.guilds.cache.get(guildId);
     const channels = guild?.channels.cache;
     const staffChannel = channels?.find((c) => c.name === STAFF_CHANNEL);
     if (!staffChannel) return console.error(`Canal ${STAFF_CHANNEL} nao encontrado: sem aviso de ticket parado.`);
     const teamIds = teamRoleNames.map((n) => guild.roles.cache.find((r) => r.name === n)?.id).filter(Boolean);
+    const privateChat = await client.users.createDM(alertUserId).catch((e) => console.error("Privado indisponivel:", e.message));
     const parent = channels.find((c) => c.type === ChannelType.GuildCategory && c.name === category);
     for (const channel of channels.filter((c) => c.parentId === parent?.id && c.type === ChannelType.GuildText).values()) {
-      await checkTicket(channel, { staffChannel, teamIds }).catch((e) => console.error("Falha aviso de ticket:", e.message));
+      await checkWithFallback(channel, { privateChat, staffChannel, teamIds }).catch((e) => console.error("Falha aviso de ticket:", e.message));
     }
   }
   client.once(Events.ClientReady, () => setInterval(run, CHECK_EVERY).unref());
