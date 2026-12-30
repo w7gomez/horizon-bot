@@ -235,7 +235,7 @@ function quote({ lang, name, answer }) {
 // Passo 3: resumo com um botao verde.
 export function baseReply({ lang, answer, name, priceChanged }) {
   const text = TEXT[lang], [value, note] = quote({ lang, name, answer });
-  const bundle = text.packages[0], bundlePrice = name === "Chiral" && priceText(bundle, lang);
+  const bundle = text.packages[0], bundlePrice = name === "Chiral" && { yes: priceText, no: fromZeroText }[answer]?.(bundle, lang);
   return {
     embeds: [box(text.step3, [priceChanged && text.priceChanged, `**${name}**\n${text.value}: **${value}**${saleOn() && priceText(name, lang) ? `\n${text.saleIncluded}` : ""}`, note, text.late, text.confirm].filter(Boolean).join("\n\n"))],
     components: [buttons(

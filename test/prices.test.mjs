@@ -67,9 +67,12 @@ test("camo solta fecha o pedido em 3 passos, com o valor certo", () => {
 });
 
 test("o pacote do DMZ so e oferecido para quem escolhe a Chiral", () => {
-  const offers = (name) => row(baseReply({ lang: "br", answer: "yes", name })).filter((c) => c.custom_id.startsWith("ticketsee:")).map((c) => c.label);
+  const offers = (name, answer = "yes") => row(baseReply({ lang: "br", answer, name })).filter((c) => c.custom_id.startsWith("ticketsee:")).map((c) => c.label);
   assert.deepEqual(offers("Chiral"), ["Ver as 3 do DMZ por R$ 1.104"]);
   for (const name of ["Ripple Tide", "Helio", "Orion Reforged", "Pacote de Maestria DMZ"]) assert.deepEqual(offers(name), []);
+  // Do zero, o botao mostra o total do zero: R$ 1.104 ao lado de R$ 1.400 viraria R$ 2.123 no toque seguinte.
+  assert.deepEqual(offers("Chiral", "no"), ["Ver as 3 do DMZ por R$ 2.123"]);
+  assert.deepEqual(offers("Chiral", "unsure"), []);
 });
 
 test("quem pede pacote so ve pacote, ate quando nao sabe qual", () => {
