@@ -88,7 +88,7 @@ const prices = (lang, ids, head, combo, basePrices, labels) => {
   say(4, labels[3], basePrices.join("\n"), [link(labels[0], FORUM.base), link(labels[1], lang.ticket), link(labels[2], PROOFS)]);
 };
 prices(BR, ["1583523309662765146", "1583523314603659484", "1583523319485964380", "1583523323516682476", "1583523328063176825"],
-  ["Preços", "PlayStation, PC e Xbox. PIX, PayPal ou cartão.\nO que você já desbloqueou abate no preço.\nO preço da maestria é pra conta que já tem a Divergence e as anteriores do mesmo modo. Se falta, a gente soma.\nEntrega rápida: Chiral e Ripple Tide já saíram em menos de 2 dias. O seu prazo vem com o orçamento."],
+  ["Preços", `PlayStation, PC e Xbox. PIX, PayPal ou cartão.\nO que você já desbloqueou abate no preço.\nO preço da maestria é pra conta que já tem a Divergence e as anteriores do mesmo modo. Se falta, a gente soma.\nEntrega rápida: Chiral e Ripple Tide já saíram em menos de 2 dias. O seu prazo vem com o orçamento.${REGULAR ? "" : "\nAté 5 de janeiro tem 15% de desconto em tudo. O chat já mostra o preço com desconto."}`],
   "As três", [
     "**Gold**\nR$ 45 por arma",
     "**Platinum**\nR$ 20 por arma\nPede Gold na classe toda",
@@ -97,7 +97,7 @@ prices(BR, ["1583523309662765146", "1583523314603659484", "1583523319485964380",
     "**Pyroclast**\nSob consulta",
   ], ["Detalhes", "Pedir minha camo", "Entregas", "Base e prestígio"]);
 prices(EN, ["1586477482339598461", "1586477483975508109", "1586477485573284034", "1586477486647156810", "1586477487611838566"],
-  ["Prices", `PlayStation, PC and Xbox. PayPal or card.\nWhat you already unlocked comes off the price.\nMastery prices are for accounts with Divergence and the earlier camos in that mode. If not, we add what's missing.\nFast delivery: we've finished Chiral and Ripple Tide in under 2 days each. Your delivery time comes with your quote.${REGULAR ? "" : "\nFounders price until January 5. Regular price after that."}`],
+  ["Prices", `PlayStation, PC and Xbox. PayPal or card.\nWhat you already unlocked comes off the price.\nMastery prices are for accounts with Divergence and the earlier camos in that mode. If not, we add what's missing.\nFast delivery: we've finished Chiral and Ripple Tide in under 2 days each. Your delivery time comes with your quote.${REGULAR ? "" : "\nFounders price until January 5. Regular price after that.\nEverything is also 15% off until January 5. The chat shows the discounted price."}`],
   "All three", [
     "**Gold**\nUS$ 9 per weapon",
     "**Platinum**\nUS$ 4 per weapon\nNeeds Gold on the whole class",
