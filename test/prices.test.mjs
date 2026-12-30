@@ -1,7 +1,7 @@
 import { mock, test } from "node:test";
 import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
-import { fromZeroText, priceText } from "../src/prices.js";
+import { PRICES, fromZeroText, priceText } from "../src/prices.js";
 import { baseReply, modeReply, nudgeText, orderReply, pickReply, ticketMessage } from "../src/ticket-ui.js";
 
 const LAST = Date.parse("2027-01-05T23:59:59-03:00"), AFTER = LAST + 1000;
@@ -57,7 +57,7 @@ test("camo solta fecha o pedido em 3 passos, com o valor certo", () => {
   assert.equal(value("div", "Ripple Tide"), "R$ 805");
   assert.equal(value("div", "Helio"), "R$ 1.104"); // as tres do DMZ saem pelo pacote
   assert.match(said(baseReply({ lang: "br", answer: "div", name: "Ripple Tide" })), /Já inclui fazer a Chiral\./);
-  assert.equal(value("unsure"), "a partir de R$ 424");
+  assert.equal(value("unsure"), "de R$ 424 a R$ 2.079");
   assert.equal(value("no", "Chiral"), "R$ 1.400");
   assert.equal(value("no", "Pacote de Maestria DMZ"), "R$ 2.123");
   assert.equal(value("5", "Gold"), "5 armas, R$ 191");
@@ -171,4 +171,14 @@ test("Platinum e Harmonic Break avisam a base antes de Fazer pedido", async () =
     assert.match(says("en", "Harmonic Break", answer), /Platinum on all 33 weapons/);
   }
   assert.doesNotMatch(says("br", "Gold", "1"), /já tem/);
+});
+
+test("quem nao sabe se tem a base ve do menor ao maior valor, em toda maestria e pacote", () => {
+  mock.timers.setTime(LAST);
+  const seen = (name, lang) => said(baseReply({ lang, answer: "unsure", name }));
+  assert.match(seen("Chiral", "br"), /de R\$ 381 a R\$ 1\.400/);
+  assert.match(seen("Chiral", "en"), /US\$ 75 to US\$ 275/);
+  for (const lang of ["br", "en"]) for (const name of [...Object.keys(PRICES), lang === "br" ? "Pacote de Maestria DMZ" : "DMZ Mastery Bundle"]) {
+    assert.ok(seen(name, lang).includes(fromZeroText(name, lang)) && fromZeroText(name, lang), name);
+  }
 });

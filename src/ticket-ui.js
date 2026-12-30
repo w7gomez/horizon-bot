@@ -56,7 +56,7 @@ const TEXT = {
     onRequest: "O preço depende da arma e de onde você parou.\n\n**Quer que a equipe veja o valor pra você?**",
     onRequestButton: "Sim, quero o valor",
     step3: "3 de 3 · Confere seu pedido",
-    from: (price) => `a partir de ${price}`, upTo: (price) => `até ${price}`, byTeam: "a equipe te passa aqui",
+    range: (min, max) => `de ${min} a ${max}`, upTo: (price) => `até ${price}`, byTeam: "a equipe te passa aqui",
     value: "Valor", platform: "Plataforma",
     includes: (list) => `Já inclui fazer ${list}. Se você já tem uma parte, fica menos.`,
     teamChecks: "A equipe olha o que falta na sua conta e te passa o valor certo.",
@@ -112,7 +112,7 @@ const TEXT = {
     onRequest: "The price depends on the weapon and how far you got.\n\n**Want the team to check the price for you?**",
     onRequestButton: "Yes, get me a price",
     step3: "3 of 3 · Check your order",
-    from: (price) => `from ${price}`, upTo: (price) => `up to ${price}`, byTeam: "the team will tell you here",
+    range: (min, max) => `${min} to ${max}`, upTo: (price) => `up to ${price}`, byTeam: "the team will tell you here",
     value: "Price", platform: "Platform",
     includes: (list) => `This includes doing ${list}. If you already have some of it, you pay less.`,
     teamChecks: "The team will check what's missing on your account and give you the exact price.",
@@ -224,7 +224,7 @@ function quote({ lang, name, answer }) {
   if (answer === "team" || !price) return [text.byTeam];
   if (isArsenal(name)) return answer === "no" ? [price] : [text.upTo(price), text.teamChecks];
   if (answer === "yes") return [price];
-  if (answer === "unsure") return [text.from(price), text.teamChecks];
+  if (answer === "unsure") return [text.range(price, fromZeroText(name, lang)), text.teamChecks];
   const camos = bundleCamos(name);
   const bases = camos.length ? ["Divergence"] : basesFor(name);
   const included = answer === "div" ? bases.slice(1) : bases;
