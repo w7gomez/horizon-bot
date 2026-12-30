@@ -217,11 +217,12 @@ client.on(Events.InteractionCreate, async (interaction) => {
           teamIds: guild.roles.cache.filter((r) => TICKET_PING_ROLE_NAMES.includes(r.name)).map((r) => r.id),
         }) : baseReply({ lang, answer: choice, name })),
       }[step]();
+      const { components } = interaction.message; // guarda antes: o update tira os botoes tambem da mensagem em memoria
       await interaction.update({ components: componentsWithout(interaction.message, ...STEPS) });
       // Sem o passo seguinte e sem os botoes, o cliente ficaria preso: devolve os botoes para ele tocar de novo.
       await interaction.followUp(reply).catch(async (e) => {
         console.error("Falha no passo do pedido:", e.message);
-        await interaction.message.edit({ components: interaction.message.components });
+        await interaction.message.edit({ components });
         await interaction.followUp({ content: "Algo deu errado, toca de novo • Something went wrong, tap again", flags: MessageFlags.Ephemeral });
       });
       return;

@@ -186,7 +186,7 @@ async function tapOrder(s, reply, customId, { failFollowUp = false } = {}) {
   const interaction = {
     customId, guild: s.guild, channel: s.tickets()[0], user: { id: "1" }, message, member: { roles: { cache: new Collection() } },
     isButton: () => true, isStringSelectMenu: () => false,
-    update: async (m) => { interaction.replied = true; updates.push(m); },
+    update: async (m) => { interaction.replied = true; updates.push(m); message.components = m.components; }, // a discord.js atualiza a mesma mensagem em memoria
     followUp: async (m) => { if (failFollowUp && !m.flags) throw new Error("foto nao subiu"); followUps.push(m); },
     editReply: async (m) => edited.push(m),
   };
