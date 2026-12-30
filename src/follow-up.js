@@ -52,16 +52,10 @@ export async function checkTicket(channel, { staffChannel, teamIds, now = Date.n
   await channel.send({ content: text, allowedMentions: { users: [ticket.userId] } });
 }
 
-// Avisa no privado de quem cuida; privado fechado ou fora do ar, volta para o canal da equipe.
-export async function checkWithFallback(channel, { privateChat, staffChannel, teamIds, now }) {
-  if (privateChat) {
-    try {
-      return await checkTicket(channel, { staffChannel: privateChat, teamIds: [], now });
-    } catch (e) {
-      console.error("Falha no aviso privado:", e.message);
-    }
-  }
-  return checkTicket(channel, { staffChannel, teamIds, now });
+// O mesmo aviso no canal da equipe e no privado de quem cuida. Um falhar nao impede o outro.
+export async function checkEverywhere(channel, { privateChat, staffChannel, teamIds, now }) {
+  const places = [{ staffChannel, teamIds }, ...(privateChat ? [{ staffChannel: privateChat, teamIds: [] }] : [])];
+  for (const place of places) await checkTicket(channel, { ...place, now }).catch((e) => console.error("Falha aviso de ticket:", e.message));
 }
 
 export function startFollowUp(client, { guildId, category, teamRoleNames, alertUserId }) {
@@ -74,7 +68,7 @@ export function startFollowUp(client, { guildId, category, teamRoleNames, alertU
     const privateChat = await client.users.createDM(alertUserId).catch((e) => console.error("Privado indisponivel:", e.message));
     const parent = channels.find((c) => c.type === ChannelType.GuildCategory && c.name === category);
     for (const channel of channels.filter((c) => c.parentId === parent?.id && c.type === ChannelType.GuildText).values()) {
-      await checkWithFallback(channel, { privateChat, staffChannel, teamIds }).catch((e) => console.error("Falha aviso de ticket:", e.message));
+      await checkEverywhere(channel, { privateChat, staffChannel, teamIds });
     }
   }
   client.once(Events.ClientReady, () => setInterval(run, CHECK_EVERY).unref());

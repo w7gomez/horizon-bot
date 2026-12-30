@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { Collection } from "discord.js";
-import { checkTicket, checkWithFallback } from "../src/follow-up.js";
+import { checkTicket, checkEverywhere } from "../src/follow-up.js";
 
 const MIN = 6e4, HOUR = 60 * MIN;
 const opening = { author: { bot: true, id: "99" }, createdTimestamp: 0, content: "E aí <@&5>", embeds: [{}], components: [{ components: [{ customId: "ticketpick:br" }] }] };
@@ -142,18 +142,30 @@ test("a chamada diz a base da maestria e nao se repete se o texto mudar entre um
   } finally { Date.now = RealDate; }
 });
 
-test("aviso vai para o privado, uma vez, e para o canal se o privado falhar", async () => {
-  const privateChat = box([]), staffChannel = box([]);
-  const { channel } = setup([opening, from("1")]);
-  const run = (chat, now) => { clock = now; return checkWithFallback(channel, { privateChat: chat, staffChannel, teamIds: ["5"], now }); };
-  await run(privateChat, 10 * MIN);
-  await run(privateChat, 15 * MIN);
-  assert.equal(privateChat.list.length, 1);
-  assert.match(privateChat.list[0].content, /^ninguém respondeu <#t1>/);
-  assert.equal(staffChannel.list.length, 0);
+test("aviso sai uma vez no canal e uma no privado, e um falhar nao impede o outro", async () => {
+  const closed = { ...box([]), send: async () => { throw new Error("fechado"); } };
+  const run = async (staffChannel, privateChat, times = [10, 15]) => {
+    const { channel } = setup([opening, from("1")]);
+    for (const min of times) { clock = min * MIN; await checkEverywhere(channel, { privateChat, staffChannel, teamIds: ["5"], now: clock }); }
+    return channel;
+  };
+  const staff = box([]), dm = box([]);
+  await run(staff, dm);
+  assert.equal(staff.list.length, 1);
+  assert.match(staff.list[0].content, /<@&5>.*<#t1>/);
+  assert.equal(dm.list.length, 1);
+  assert.match(dm.list[0].content, /^ninguém respondeu <#t1>/);
 
-  const closed = { ...box([]), send: async () => { throw new Error("privado fechado"); } };
-  for (const chat of [closed, undefined]) await run(chat, 20 * MIN);
-  assert.equal(staffChannel.list.length, 1);
-  assert.match(staffChannel.list[0].content, /<@&5>.*<#t1>/);
+  const onlyStaff = box([]), onlyDm = box([]), noDm = box([]);
+  await run(onlyStaff, closed);
+  await run(closed, onlyDm);
+  await run(noDm, undefined);
+  assert.deepEqual([onlyStaff, onlyDm, noDm].map((b) => b.list.length), [1, 1, 1]);
+});
+
+test("chamada do dia seguinte sai uma vez so, mesmo com dois lugares de aviso", async () => {
+  const { channel } = setup([{ ...opening, content: "oi" }]);
+  clock = 24 * HOUR;
+  await checkEverywhere(channel, { privateChat: box([]), staffChannel: box([]), teamIds: ["5"], now: clock });
+  assert.equal(channel.list.length, 2);
 });
