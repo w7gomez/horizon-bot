@@ -9,7 +9,7 @@ import {
   Client, GatewayIntentBits, EmbedBuilder,
   ChannelType, PermissionFlagsBits, Events,
 } from "discord.js";
-import { ticketMessage, teamMenu, closeMenu, chooseMessage, pickReply, modeReply, baseReply, orderReply, componentsWithout, CLOSE_REASONS, STEPS } from "./ticket-ui.js";
+import { ticketMessage, teamMenu, closeMenu, chooseMessage, pickReply, modeReply, baseReply, orderReply, sawCurrentPrice, componentsWithout, CLOSE_REASONS, STEPS } from "./ticket-ui.js";
 import { saveTicket } from "./transcript.js";
 import { parseTicket, startAnalytics } from "./analytics.js";
 import { startFollowUp } from "./follow-up.js";
@@ -212,13 +212,18 @@ client.on(Events.InteractionCreate, async (interaction) => {
         "ticketmode:": () => modeReply({ lang, type, mode: choice, emojis: camoEmojis }),
         "ticketbase:": () => baseReply({ lang, answer: choice, name }),
         "ticketagain:": () => chooseMessage({ lang, type, emojis: camoEmojis }),
-        "ticketorder:": () => orderReply({
+        "ticketorder:": () => (sawCurrentPrice({ lang, answer: choice, name }, interaction.message.embeds[0]?.description) ? orderReply({
           lang, answer: choice, name, roleNames: interaction.member.roles.cache.map((r) => r.name),
           teamIds: guild.roles.cache.filter((r) => TICKET_PING_ROLE_NAMES.includes(r.name)).map((r) => r.id),
-        }),
+        }) : baseReply({ lang, answer: choice, name })),
       }[step]();
       await interaction.update({ components: componentsWithout(interaction.message, ...STEPS) });
-      await interaction.followUp(reply);
+      // Sem o passo seguinte e sem os botoes, o cliente ficaria preso: devolve os botoes para ele tocar de novo.
+      await interaction.followUp(reply).catch(async (e) => {
+        console.error("Falha no passo do pedido:", e.message);
+        await interaction.message.edit({ components: interaction.message.components });
+        await interaction.followUp({ content: "Algo deu errado, toca de novo • Something went wrong, tap again", flags: MessageFlags.Ephemeral });
+      });
       return;
     }
 

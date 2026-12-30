@@ -178,3 +178,50 @@ test("equipe assume pelo botao dela, e o cliente nao abre esse menu", async () =
   assert.match(edits[0].embeds[1].title, /O que você joga/); // a pergunta continua na tela
   assert.deepEqual(ids(updates[0].components.map((r) => r.toJSON())), [`ticketclose:${channel.id}`]);
 });
+
+// Um toque num botao do pedido, com o message.edit que o bot usa para devolver os botoes.
+async function tapOrder(s, reply, customId, { failFollowUp = false } = {}) {
+  const message = { ...live(reply), edits: [], edit: async (m) => message.edits.push(m) };
+  const updates = [], followUps = [], edited = [];
+  const interaction = {
+    customId, guild: s.guild, channel: s.tickets()[0], user: { id: "1" }, message, member: { roles: { cache: new Collection() } },
+    isButton: () => true, isStringSelectMenu: () => false,
+    update: async (m) => { interaction.replied = true; updates.push(m); },
+    followUp: async (m) => { if (failFollowUp && !m.flags) throw new Error("foto nao subiu"); followUps.push(m); },
+    editReply: async (m) => edited.push(m),
+  };
+  client.emit(Events.InteractionCreate, interaction);
+  await s.settle();
+  return { message, updates, followUps, edited };
+}
+
+test("se o passo seguinte falhar, os botoes voltam e a mensagem do chat nao e trocada pelo erro", async () => {
+  const s = setup();
+  s.click("🇧🇷・ticket");
+  await s.settle();
+  const { pickReply } = await import("../src/ticket-ui.js");
+  const r = await tapOrder(s, pickReply({ lang: "br", type: "camo", name: "Chiral" }), "ticketbase:br:yes:Chiral", { failFollowUp: true });
+  assert.deepEqual(r.updates[0].components, []);
+  assert.equal(r.message.edits.length, 1);
+  assert.ok(ids(r.message.edits[0].components.map((c) => ({ components: c.components.map((x) => x.toJSON()) }))).includes("ticketbase:br:yes:Chiral"));
+  assert.equal(r.edited.length, 0);
+  assert.match(r.followUps[0].content, /Algo deu errado/);
+});
+
+test("preco mudou entre ver e pedir: mostra o valor novo antes de aceitar o pedido", async () => {
+  const s = setup();
+  s.click("🇧🇷・ticket");
+  await s.settle();
+  const { baseReply } = await import("../src/ticket-ui.js");
+  const seen = baseReply({ lang: "br", answer: "yes", name: "Chiral" });
+  mock.timers.setTime(Date.parse("2027-01-06T10:00:00-03:00"));
+  try {
+    const first = await tapOrder(s, seen, "ticketorder:br:yes:Chiral");
+    assert.match(first.followUps[0].embeds[0].data.title, /Confere seu pedido/);
+    assert.match(first.followUps[0].embeds[0].data.description, /R\$ 449/);
+    const second = await tapOrder(s, first.followUps[0], "ticketorder:br:yes:Chiral");
+    assert.match(second.followUps[0].embeds[0].data.title, /Pedido feito/);
+  } finally {
+    mock.timers.setTime(Date.parse("2026-12-28T12:00:00-03:00"));
+  }
+});

@@ -243,6 +243,9 @@ export function baseReply({ lang, answer, name }) {
   };
 }
 
+// O passo 3 pode ter ficado aberto de um dia para o outro: a promocao acaba e o valor que a pessoa leu nao vale mais.
+export const sawCurrentPrice = ({ lang, answer, name }, description = "") => description.includes(`${TEXT[lang].value}: **${quote({ lang, name, answer })[0]}**`);
+
 // Pedido feito: chama a equipe e pede so o print. Sem "fields" no embed: e assim que o bot sabe que alguem assumiu.
 export function orderReply({ lang, answer, name, roleNames, teamIds }) {
   const text = TEXT[lang], [value] = quote({ lang, name, answer });
