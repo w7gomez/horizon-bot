@@ -42,10 +42,10 @@ export function startFeedback(client, { guildId, logsChannel, reviewsChannel, is
         return;
       }
       if (!isStaff(interaction)) return void await interaction.reply({ content: "Só a equipe • Staff only", flags: MessageFlags.Ephemeral });
-      const { message } = interaction;
+      const { message } = interaction, { components } = message; // guarda antes: o update tira os botoes tambem da mensagem em memoria
       await interaction.update({ components: [] }); // antes de publicar: dois cliques nao publicam duas vezes
       await reviewsChannel(guild).send(feedbackPublic(message.embeds[0].description)).catch(async (e) => {
-        await message.edit({ components: message.components });
+        await message.edit({ components });
         throw e;
       });
     } catch (e) {

@@ -218,7 +218,7 @@ test("preco mudou entre ver e pedir: mostra o valor novo antes de aceitar o pedi
   try {
     const first = await tapOrder(s, seen, "ticketorder:br:yes:Chiral");
     assert.match(first.followUps[0].embeds[0].data.title, /Confere seu pedido/);
-    assert.match(first.followUps[0].embeds[0].data.description, /R\$ 449/);
+    assert.match(first.followUps[0].embeds[0].data.description, /^O preço mudou[\s\S]*R\$ 449/);
     const second = await tapOrder(s, first.followUps[0], "ticketorder:br:yes:Chiral");
     assert.match(second.followUps[0].embeds[0].data.title, /Pedido feito/);
   } finally {

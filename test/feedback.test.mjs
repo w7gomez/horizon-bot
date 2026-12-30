@@ -17,7 +17,7 @@ function setup({ staff = true, fail = false } = {}) {
     client.emit("interactionCreate", {
       customId, user: { id: "777" }, fields: { getTextInputValue: () => "Chegou rápido" },
       showModal: async () => events.push("modal"), reply: async (m) => events.push(m), followUp: async (m) => events.push(m),
-      update: async function () { this.replied = true; events.push("update"); }, ...extra,
+      update: async function (m) { this.replied = true; this.message.components = m.components; events.push("update"); }, ...extra,
     });
     await new Promise((r) => setTimeout(r, 20));
   };

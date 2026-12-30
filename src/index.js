@@ -215,7 +215,7 @@ client.on(Events.InteractionCreate, async (interaction) => {
         "ticketorder:": () => (sawCurrentPrice({ lang, answer: choice, name }, interaction.message.embeds[0]?.description) ? orderReply({
           lang, answer: choice, name, roleNames: interaction.member.roles.cache.map((r) => r.name),
           teamIds: guild.roles.cache.filter((r) => TICKET_PING_ROLE_NAMES.includes(r.name)).map((r) => r.id),
-        }) : baseReply({ lang, answer: choice, name })),
+        }) : baseReply({ lang, answer: choice, name, priceChanged: true })),
       }[step]();
       const { components } = interaction.message; // guarda antes: o update tira os botoes tambem da mensagem em memoria
       await interaction.update({ components: componentsWithout(interaction.message, ...STEPS) });

@@ -62,6 +62,7 @@ const TEXT = {
     teamChecks: "A equipe olha o que falta na sua conta e te passa o valor certo.",
     confirm: "**Está certo? Toca em Fazer pedido.** Você só paga depois de combinar com a equipe.",
     late: "Se passar do prazo combinado, você escolhe: esperar ou receber a parte que falta.",
+    priceChanged: "O preço mudou desde que você abriu. Confere o valor novo.",
     order: "Fazer pedido", again: "Escolher outra", bundle: (price) => `Ver as 3 do DMZ por ${price}`,
     done: "Pedido feito!",
     next: "Agora só falta uma coisa: **manda aqui um print da sua tela de camos**. A equipe confere e combina o pagamento com você.",
@@ -117,6 +118,7 @@ const TEXT = {
     teamChecks: "The team will check what's missing on your account and give you the exact price.",
     confirm: "**All good? Tap Place order.** You only pay after talking to the team.",
     late: "If we go past the agreed date, you choose: wait, or get back the part that's left.",
+    priceChanged: "The price changed since you opened this. Check the new one.",
     order: "Place order", again: "Pick another one", bundle: (price) => `See all 3 DMZ camos for ${price}`,
     done: "Order placed!",
     next: "Just one thing left: **send a screenshot of your camo screen here**. The team will check it and sort out payment with you.",
@@ -231,11 +233,11 @@ function quote({ lang, name, answer }) {
 }
 
 // Passo 3: resumo com um botao verde.
-export function baseReply({ lang, answer, name }) {
+export function baseReply({ lang, answer, name, priceChanged }) {
   const text = TEXT[lang], [value, note] = quote({ lang, name, answer });
   const bundle = text.packages[0], bundlePrice = name === "Chiral" && priceText(bundle, lang);
   return {
-    embeds: [box(text.step3, [`**${name}**\n${text.value}: **${value}**${saleOn() && priceText(name, lang) ? `\n${text.saleIncluded}` : ""}`, note, text.late, text.confirm].filter(Boolean).join("\n\n"))],
+    embeds: [box(text.step3, [priceChanged && text.priceChanged, `**${name}**\n${text.value}: **${value}**${saleOn() && priceText(name, lang) ? `\n${text.saleIncluded}` : ""}`, note, text.late, text.confirm].filter(Boolean).join("\n\n"))],
     components: [buttons(
       [`ticketorder:${lang}:${answer}:${name}`, text.order, ButtonStyle.Success], [`ticketagain:${lang}`, text.again],
       ...(bundlePrice ? [[`ticketsee:${lang}:${bundle}`, text.bundle(bundlePrice)]] : []),
