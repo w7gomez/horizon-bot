@@ -58,7 +58,7 @@ const TEXT = {
     step3: "3 de 3 · Confere seu pedido",
     range: (min, max) => `de ${min} a ${max}`, upTo: (price) => `até ${price}`, byTeam: "a equipe te passa aqui",
     value: "Valor", platform: "Plataforma",
-    includes: (list) => `Já inclui fazer ${list}. Já começou? Paga só o que falta.`,
+    includes: (list) => `Já inclui fazer ${list}.`, left: "Já começou? Paga só o que falta.", leftByTeam: "Já começou? A equipe te passa o valor certo.",
     started: (name) => `Já começou a ${name}? Paga só o que falta.`,
     teamChecks: "A equipe olha o que falta na sua conta e te passa o valor certo.",
     confirm: "**Está certo? Toca em Fazer pedido.** Você só paga depois de combinar com a equipe.",
@@ -115,7 +115,7 @@ const TEXT = {
     step3: "3 of 3 · Check your order",
     range: (min, max) => `${min} to ${max}`, upTo: (price) => `up to ${price}`, byTeam: "the team will tell you here",
     value: "Price", platform: "Platform",
-    includes: (list) => `This includes doing ${list}. Already started? You only pay for what's left.`,
+    includes: (list) => `This includes doing ${list}.`, left: "Already started? You only pay for what's left.", leftByTeam: "Already started? The team will give you the exact price.",
     started: (name) => `Already started ${name}? You only pay for what's left.`,
     teamChecks: "The team will check what's missing on your account and give you the exact price.",
     confirm: "**All good? Tap Place order.** You only pay after talking to the team.",
@@ -231,7 +231,9 @@ function quote({ lang, name, answer }) {
   const bases = camos.length ? ["Divergence"] : basesFor(name);
   const included = answer === "div" ? bases.slice(1) : bases;
   const total = (answer === "div" ? fromDivergenceText : fromZeroText)(name, lang);
-  return total ? [total, text.includes(joined(lang, included))] : [text.byTeam];
+  // As tres do DMZ saem por preco de pacote: quem comecou pouco nao paga menos, entao a frase nao promete.
+  const trio = name === "Helio" || camos.includes("Helio");
+  return total ? [total, `${text.includes(joined(lang, included))} ${trio ? text.leftByTeam : text.left}`] : [text.byTeam];
 }
 
 // Passo 3: resumo com um botao verde.

@@ -190,3 +190,12 @@ test("quem ja comecou a maestria le que paga so o que falta; camo por arma nao",
   }
   for (const [name, answer] of [["Gold", "3"], ["Pyroclast", "team"]]) assert.doesNotMatch(said(baseReply({ lang: "br", answer, name })), /Já começou/);
 });
+
+test("onde vale o preco de pacote, o chat nao promete pagar so o que falta", () => {
+  const text = (name, answer) => said(baseReply({ lang: "br", answer, name }));
+  for (const [name, answer] of [["Helio", "div"], ["Helio", "no"], ["Pacote de Maestria DMZ", "no"]]) {
+    assert.doesNotMatch(text(name, answer), /Paga só o que falta/);
+    assert.match(text(name, answer), /Já começou\? A equipe te passa o valor certo\./);
+  }
+  assert.match(text("Ripple Tide", "div"), /Já inclui fazer a Chiral\. Já começou\? Paga só o que falta\./);
+});
